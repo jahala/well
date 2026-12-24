@@ -41,7 +41,7 @@ The check and map jobs run on GitHub's macOS runners, because the keys tests nee
 2. Copy the vector whole to `test/fixtures/ledger-vector.json`, and the lock cases (`jahala/plotplot:contracts/fixtures/ledger/lock.json`) to `test/fixtures/ledger-lock.json`.
 3. Write the new commit and each changed file's sha256 into `test/fixtures/umbrella.json`, and run `node scripts/compare-umbrella.ts`.
 4. Run `npm run check`; change `src/ledger/rule.ts` until every step passes.
-5. Tell each client to copy the new vector and pass it.
+5. If the change alters the lock or the state file, first check for yourself that no client carries a copy of the ledger, by searching every project's main branch and the owner's skills for `underLock`. Then move the installed command only while no `well` command runs, because one under way still holds the old code.
 
 ### Give a client the ledger
 
@@ -63,4 +63,4 @@ well run --budget judge --tool my-tool --key "$key" --estimate 0.02 \
 # inside my-tool, after the call: echo 0.018 > "$WELL_CHARGE"
 ```
 
-A client that carries the rule itself instead: a client in TypeScript copies the folder `src/ledger/` byte for byte, with a pin naming this repository's commit, and passes the vector in its own tests. A client in another runtime implements `jahala/plotplot:contracts/ledger.md` and passes the vector. Calling the command is better in either case, because a copy falls behind.
+Never give a client a copy of `src/ledger/`; `docs/architecture.md` says why.

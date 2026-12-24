@@ -30,7 +30,7 @@ Clients in several runtimes spend on one budget. The rule is written once, as a 
 - [x] (code) no read writes anything, and a state that cannot be saved stops the event before it is written · test/ledger.test.ts @93868fc5afdced · by cli
 - [x] (code) a month of 150,000 calls and totals rebuilt from 150,000 busy minutes are read whole · test/ledger-size.test.ts @bcb04ed4b2df87 · by cli
 - [x] (code) the owner's budgets file is read strictly, and one that names another format says which of the two to update · test/budgets.test.ts @ace0ac28ffd9c2 · by cli
-- [x] (code) the core imports nothing that reads or writes, and each module imports only the modules it may · test/layers.test.ts · reads: src/ @dc34c23839b480 · by cli
+- [x] (code) the core imports nothing that reads or writes, and each module imports only the modules it may · test/layers.test.ts · reads: src/ @dc34c2329e8dde · by cli
 
 ## For
 - #the-owner
@@ -54,5 +54,6 @@ Clients in several runtimes spend on one budget. The rule is written once, as a 
 - 2026-12-24 a review of the fix found a way around it: a copy of well from before 0.9.0 could fold the bad settle and save the sum as null, which read as nothing spent. A state with any number that cannot be counted is now rebuilt; copies already folding unknown events are only cured by updating them
 - 2026-12-24 split into modules with the sums in one place. On a copy of the real ledger 97 answers matched the old code's, old and new copies took turns on one folder without a rebuild, and breaches read it in 3.2 s instead of 5.6 s
 - 2026-12-24 open: the lock is one per month file, so at midnight on the first a writer for each month can decide at once. The lock's name is the umbrella's contract, so the change starts there
+- 2026-12-24 every page that told clients to copy src/ledger/ now says to call the command: all three copies found had fallen behind, and one step through the command costs less processor time (150 ms) than the judge runner's copy (199 ms)
 </script>
 <script src="loop.js"></script>
