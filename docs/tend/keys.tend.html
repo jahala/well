@@ -13,15 +13,15 @@
 `well run` reserves, reads the secret, starts the command with it in one environment variable, and settles or releases by what the command writes to the file `WELL_CHARGE` names. `well key set` stores a generated secret and `well key put` one a provider issued, read as one line with echo off. Both read it back to refuse an empty one.
 
 ## Tests
-- [!] (code) key set stores a generated secret that reads back non-empty, prints it nowhere and never replaces one; a store that reads back empty is refused and removed · test/keys.test.ts
-- [!] (code) a made-up secret appears in no output of well, no file, and no process's arguments, and reaches the child only in the variable the caller names · test/run.test.ts
-- [!] (code) a refused reservation means the child never starts and the Keychain is never asked; a call whose reservation is still open is never run again · test/run.test.ts
-- [!] (code) run settles, releases or leaves the reservation open by what the child reports, and exits with the child's code · test/run.test.ts
-- [x] (code) a missing or empty secret, or a command that cannot start, is refused before the child runs and its reservation released as not sent · test/run.test.ts @77bb2e906cdd74 · by cli
-- [x] (code) a usage error in run or key set names what is wrong before anything is read · test/arguments.test.ts @65a812eace87ac · by cli
+- [x] (code) key set stores a generated secret that reads back non-empty, prints it nowhere and never replaces one; a store that reads back empty is refused and removed · test/keys.test.ts @7cea856286f95a · by cli
+- [x] (code) a made-up secret appears in no output of well, no file, and no process's arguments, and reaches the child only in the variable the caller names · test/run.test.ts @6a1be42924472f · by cli
+- [x] (code) a refused reservation means the child never starts and the Keychain is never asked; a call whose reservation is still open is never run again · test/run.test.ts @08145a0924472f · by cli
+- [x] (code) run settles, releases or leaves the reservation open by what the child reports, and exits with the child's code · test/run.test.ts @87cd013924472f · by cli
+- [x] (code) a missing or empty secret, or a command that cannot start, is refused before the child runs and its reservation released as not sent · test/run.test.ts @77bb2e9924472f · by cli
+- [x] (code) a usage error in run or key set names what is wrong before anything is read · test/arguments.test.ts @65a812efbc4f16 · by cli
 - [x] (code) key put stores the one line on standard input, read with echo off on a terminal, reads it back equal and never replaces one; an empty line, more than one line, or a character security -i could misread is refused and nothing stored · test/keys.test.ts @0e46e93286f95a · by cli
-- [!] (code) a call that reports nothing settles at 0 on a free budget when it was estimated at 0, and stays open everywhere else · test/run.test.ts
-- [x] (code) Ctrl-C ends the child, and well still settles what the child was charged · test/run.test.ts @2b4cbef06cdd74 · by cli
+- [x] (code) a call that reports nothing settles at 0 on a free budget when it was estimated at 0, and stays open everywhere else · test/run.test.ts @3deaf8e924472f · by cli
+- [x] (code) Ctrl-C ends the child, and well still settles what the child was charged · test/run.test.ts @2b4cbef924472f · by cli
 
 ## Needs
 - #command

@@ -5,9 +5,15 @@ window.tendMap = {
     {
       "id": "command",
       "kind": "loop",
-      "title": "command: reserve, settle and release from any language",
-      "dek": "`well reserve`, `well settle` and `well release` let a client in any runtime spend through the ledger by calling one command, so the rule has one implementation; `well status` shows a budget's spent, held and cap, and `well breaches` counts the months whose spend passed the cap, which must stay zero. Each prints one JSON line and exits 0 when allowed, 1 when refused and 2 on a usage error, so a caller gates on the exit code.",
-      "narrative": [],
+      "title": "Reserve, settle and release from any language",
+      "dek": "A client in any language spends through the ledger by calling one command that prints one JSON line and answers by its exit code, so the rule has one implementation.",
+      "narrative": [
+        {
+          "heading": "Why it exists",
+          "text": "`well reserve`, `well settle` and `well release` spend. `well status` shows what a budget, or one tool on it, spent and holds. `well export` prints a month's closed lines. `well breaches` counts the months whose spend passed the cap, which must stay zero. A client gates on the exit code: 0 allowed, 1 refused, 2 a usage error, 3 a fault.",
+          "blocks": []
+        }
+      ],
       "shape": null,
       "flow": null,
       "capability": null,
@@ -21,21 +27,21 @@ window.tendMap = {
           "claim": "the command's answers equal the library's on every step of the vector, run as a child process against real files, and it writes the same ledger",
           "method": "code",
           "who": null,
-          "evidence": "test/command.test.ts",
+          "evidence": "test/command-vector.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "606c783f91131a",
+          "state": "pass",
+          "stamp": "c035a78923a46b",
           "principal": "cli"
         },
         {
           "id": "c2",
-          "claim": "status sums match the ledger after every step, and hold a reservation still open from the month before",
+          "claim": "status sums match the ledger, and hold a reservation still open from the month before",
           "method": "code",
           "who": null,
           "evidence": "test/command.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "4ffcbf6f91131a",
+          "state": "pass",
+          "stamp": "5513e71bab7694",
           "principal": "cli"
         },
         {
@@ -45,8 +51,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/command.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "ad6e903f91131a",
+          "state": "pass",
+          "stamp": "ad6e903bab7694",
           "principal": "cli"
         },
         {
@@ -56,8 +62,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/command.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "ef5eaa2f91131a",
+          "state": "pass",
+          "stamp": "ef5eaa2bab7694",
           "principal": "cli"
         },
         {
@@ -71,8 +77,43 @@ window.tendMap = {
             "package.json",
             "test/fixtures/"
           ],
-          "state": "claimed",
-          "stamp": "e3d44868ac3576",
+          "state": "pass",
+          "stamp": "e3d448635ac423",
+          "principal": "cli"
+        },
+        {
+          "id": "c6",
+          "claim": "every command's arguments read into its own values, and every usage error names what is wrong, without touching a file",
+          "method": "code",
+          "who": null,
+          "evidence": "test/arguments.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "bc84780fbc4f16",
+          "principal": "cli"
+        },
+        {
+          "id": "c7",
+          "claim": "status says what one tool settled and holds since a moment, and how many calls settled, in every month since",
+          "method": "code",
+          "who": null,
+          "evidence": "test/ledger.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "1b4384e5afdced",
+          "principal": "cli"
+        },
+        {
+          "id": "c8",
+          "claim": "export prints one line per settle and release of a month, each valid by the umbrella's ledger schema",
+          "method": "code",
+          "who": null,
+          "evidence": "test/command.test.ts",
+          "reads": [
+            "test/fixtures/"
+          ],
+          "state": "pass",
+          "stamp": "ac516e7b601881",
           "principal": "cli"
         }
       ],
@@ -87,17 +128,19 @@ window.tendMap = {
       "solvedBy": [],
       "tried": [
         "2026-10-27 planned, not built",
-        "2026-10-26 built on cape-town's order: the five checks were written first and failed for want of the command, then passed. The command matches the library on all 14 steps of the vector and writes a byte-identical ledger. Exit 3 was added for a ledger folder that cannot be read, so an I/O failure never reads as a refusal. `well run` moved to the keys loop. Installing a copy fails because Node will not strip types under node_modules, so well installs from a clone (docs/architecture.md)"
+        "2026-10-26 built on cape-town's order: the five checks were written first and failed for want of the command, then passed. The command matches the library on all 14 steps of the vector and writes a byte-identical ledger. Exit 3 was added for a ledger folder that cannot be read, so an I/O failure never reads as a refusal. `well run` moved to the keys loop. Installing a copy fails because Node will not strip types under node_modules, so well installs from a clone (docs/architecture.md)",
+        "2026-12-24 the arguments became a pure module: one check per flag, one entry per command, `seat note` among them. Its 60 usage errors are now checked without starting a process, and an unhandled command fails the type check",
+        "2026-12-24 `--tool`, `--since` and `well export` added, so no client reads the ledger's files itself. Budget and tool names are held to the umbrella's schema, which well could break before; every line of the owner's ledger already met it"
       ],
       "releases": null,
       "release": null,
-      "state": "open",
+      "state": "done",
       "proof": {
         "from": [
           "command"
         ],
-        "pass": 0,
-        "claimed": 5,
+        "pass": 8,
+        "claimed": 0,
         "fail": 0,
         "human": 0,
         "open": 0
@@ -107,9 +150,15 @@ window.tendMap = {
     {
       "id": "keys",
       "kind": "loop",
-      "title": "keys: well is the one door a cooperating client asks for a secret",
-      "dek": "A secret is read from the Keychain at the moment of the call that needs it, handed only to that call, and never printed, logged, written or passed on a command line. `well run --budget <name> --tool <name> --key <sha256> --estimate <usd> --secret <service/account> --env <NAME> -- <command>` reserves, reads the secret, puts it in the child's environment under the name the caller gives, and settles the charge the child writes to the file `WELL_CHARGE` names, or releases when the child writes that it never sent. `well key set <service/account>` generates a secret, stores it by sending the command on the standard input of `security -i`, and reads it back to refuse an empty one. `well key put <service/account>` stores a secret a provider issued, read as one line from standard input with echo off, never from an argument.",
-      "narrative": [],
+      "title": "One door for the secrets of paid calls",
+      "dek": "A secret is read from the Keychain at the moment of the call that needs it, handed only to that call, and never printed, logged, written or passed on a command line.",
+      "narrative": [
+        {
+          "heading": "Why it exists",
+          "text": "`well run` reserves, reads the secret, starts the command with it in one environment variable, and settles or releases by what the command writes to the file `WELL_CHARGE` names. `well key set` stores a generated secret and `well key put` one a provider issued, read as one line with echo off. Both read it back to refuse an empty one.",
+          "blocks": []
+        }
+      ],
       "shape": null,
       "flow": null,
       "capability": null,
@@ -125,8 +174,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/keys.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "7cea8565739b7d",
+          "state": "pass",
+          "stamp": "7cea856286f95a",
           "principal": "cli"
         },
         {
@@ -134,10 +183,10 @@ window.tendMap = {
           "claim": "a made-up secret appears in no output of well, no file, and no process's arguments, and reaches the child only in the variable the caller names",
           "method": "code",
           "who": null,
-          "evidence": "test/keys.test.ts",
+          "evidence": "test/run.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "77366985739b7d",
+          "state": "pass",
+          "stamp": "6a1be42924472f",
           "principal": "cli"
         },
         {
@@ -145,10 +194,10 @@ window.tendMap = {
           "claim": "a refused reservation means the child never starts and the Keychain is never asked; a call whose reservation is still open is never run again",
           "method": "code",
           "who": null,
-          "evidence": "test/keys.test.ts",
+          "evidence": "test/run.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "f64c2cc5739b7d",
+          "state": "pass",
+          "stamp": "08145a0924472f",
           "principal": "cli"
         },
         {
@@ -156,10 +205,10 @@ window.tendMap = {
           "claim": "run settles, releases or leaves the reservation open by what the child reports, and exits with the child's code",
           "method": "code",
           "who": null,
-          "evidence": "test/keys.test.ts",
+          "evidence": "test/run.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "82258fb5739b7d",
+          "state": "pass",
+          "stamp": "87cd013924472f",
           "principal": "cli"
         },
         {
@@ -167,21 +216,21 @@ window.tendMap = {
           "claim": "a missing or empty secret, or a command that cannot start, is refused before the child runs and its reservation released as not sent",
           "method": "code",
           "who": null,
-          "evidence": "test/keys.test.ts",
+          "evidence": "test/run.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "7e84b325739b7d",
+          "state": "pass",
+          "stamp": "77bb2e9924472f",
           "principal": "cli"
         },
         {
           "id": "c6",
-          "claim": "a usage error in run or key set exits 2 and writes nothing",
+          "claim": "a usage error in run or key set names what is wrong before anything is read",
           "method": "code",
           "who": null,
-          "evidence": "test/keys.test.ts",
+          "evidence": "test/arguments.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "94165ee5739b7d",
+          "state": "pass",
+          "stamp": "65a812efbc4f16",
           "principal": "cli"
         },
         {
@@ -191,8 +240,30 @@ window.tendMap = {
           "who": null,
           "evidence": "test/keys.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "0e46e935739b7d",
+          "state": "pass",
+          "stamp": "0e46e93286f95a",
+          "principal": "cli"
+        },
+        {
+          "id": "c8",
+          "claim": "a call that reports nothing settles at 0 on a free budget when it was estimated at 0, and stays open everywhere else",
+          "method": "code",
+          "who": null,
+          "evidence": "test/run.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "3deaf8e924472f",
+          "principal": "cli"
+        },
+        {
+          "id": "c9",
+          "claim": "Ctrl-C ends the child, and well still settles what the child was charged",
+          "method": "code",
+          "who": null,
+          "evidence": "test/run.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "2b4cbef924472f",
           "principal": "cli"
         }
       ],
@@ -211,17 +282,20 @@ window.tendMap = {
         "2026-10-27 `well key put` built on cape-town's order: its check was written first and failed. The echo check, run through a pseudo-terminal, caught the first draft asking before echo was off; removing echo-off made it fail again",
         "2026-11-04 a release `well run` cannot write is reported: the report says `left_open` with the reason, where before the key stayed blocked in silence. Dropping the report made the check fail",
         "2026-11-04 key put's terminal edges: the read runs in a shell that restores the terminal however it ends, asks only once echo is off, and drains a multi-line paste so nothing pending runs in the owner's shell. Tested through a pseudo-terminal; leaving out the drain made the paste check fail. A failing `stty -echo` cannot be made on a real terminal in the suite, so that refusal is untested",
-        "2026-11-04 the docs now say plainly that the door holds for cooperating clients only (on plotplot's decision): any program running as the owner can read an item well stored, and enforcing more would need a signed program or a locked keychain"
+        "2026-11-04 the docs now say plainly that the door holds for cooperating clients only (on plotplot's decision): any program running as the owner can read an item well stored, and enforcing more would need a signed program or a locked keychain",
+        "2026-12-24 a free budget no longer stops its caller: an unreported call estimated at 0 under a cap of 0 settles at 0. Dropping the cap from that condition made the check fail",
+        "2026-12-24 Ctrl-C killed well before it could settle a call its child had been charged for, and left its scratch folder behind. It now outlives the child from the moment the child starts; before that Ctrl-C still cancels the call, which the first version of this fix got wrong",
+        "2026-12-24 `well key put` repeated a secret given as an argument by mistake in its usage message. No message repeats a word that is not a flag now"
       ],
       "releases": null,
       "release": null,
-      "state": "open",
+      "state": "done",
       "proof": {
         "from": [
           "keys"
         ],
-        "pass": 0,
-        "claimed": 7,
+        "pass": 9,
+        "claimed": 0,
         "fail": 0,
         "human": 0,
         "open": 0
@@ -231,9 +305,15 @@ window.tendMap = {
     {
       "id": "ledger",
       "kind": "loop",
-      "title": "ledger: reserve before the call, settle after, never resend blind",
-      "dek": "`src/ledger.ts` decides every reserve, settle and release by the rule in the umbrella's vector, under a directory lock shared by clients in any runtime, so the cap holds across programs and a call that may have been charged is never sent again without a person's word.",
-      "narrative": [],
+      "title": "Reserve before the call, settle after, never resend blind",
+      "dek": "Every reserve, settle and release is decided by the umbrella's vector under one shared lock, so the owner's cap holds across programs and no call that may have been charged is sent again.",
+      "narrative": [
+        {
+          "heading": "Why it exists",
+          "text": "Clients in several runtimes spend on one budget. The rule is written once, as a vector each of them passes, and the lock is a directory any runtime can make. Only a person's word clears a call that may have been charged.",
+          "blocks": []
+        }
+      ],
       "shape": null,
       "flow": null,
       "capability": null,
@@ -249,21 +329,21 @@ window.tendMap = {
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "a80f709cbbfcc0",
+          "state": "pass",
+          "stamp": "a80f7095afdced",
           "principal": "cli"
         },
         {
           "id": "c2",
-          "claim": "the vector matches its pin, and CI compares it with the umbrella's copy byte for byte",
+          "claim": "every file copied from the umbrella matches its pinned sum, and CI compares it with the original byte for byte",
           "method": "code",
           "who": null,
-          "evidence": "test/ledger.test.ts",
+          "evidence": "test/umbrella.test.ts",
           "reads": [
             "test/fixtures/"
           ],
-          "state": "claimed",
-          "stamp": "de7f81db8629a6",
+          "state": "pass",
+          "stamp": "a0526df9aee192",
           "principal": "cli"
         },
         {
@@ -273,8 +353,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "cecbe0ecbbfcc0",
+          "state": "pass",
+          "stamp": "cecbe0e5afdced",
           "principal": "cli"
         },
         {
@@ -284,8 +364,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "1d6ea5bcbbfcc0",
+          "state": "pass",
+          "stamp": "1d6ea5b5afdced",
           "principal": "cli"
         },
         {
@@ -295,8 +375,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "3a43023cbbfcc0",
+          "state": "pass",
+          "stamp": "3a430235afdced",
           "principal": "cli"
         },
         {
@@ -308,19 +388,19 @@ window.tendMap = {
           "reads": [
             "test/fixtures/"
           ],
-          "state": "claimed",
-          "stamp": "9a1e2b8b8629a6",
+          "state": "pass",
+          "stamp": "9a1e2b87e2767a",
           "principal": "cli"
         },
         {
           "id": "c7",
-          "claim": "the running totals equal a full reread after every event of a random history, with writers that never touch them, torn lines, a lost state file and a line written to an older month, and a decision's cost stays flat from a thousand lines to two hundred thousand",
+          "claim": "the running totals equal sums counted straight from the lines after every event of a random history, with writers that never touch them, torn lines, a lost state file and a line written to an older month, and a decision's cost stays flat from a thousand lines to two hundred thousand",
           "method": "code",
           "who": null,
           "evidence": "test/totals.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "eaf8142b10f279",
+          "state": "pass",
+          "stamp": "213f15a8caa11d",
           "principal": "cli"
         },
         {
@@ -332,8 +412,8 @@ window.tendMap = {
           "reads": [
             "test/fixtures/"
           ],
-          "state": "claimed",
-          "stamp": "af7dc6eb8629a6",
+          "state": "pass",
+          "stamp": "af7dc6e7e2767a",
           "principal": "cli"
         },
         {
@@ -343,8 +423,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/lock.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "88968de9608e8d",
+          "state": "pass",
+          "stamp": "88968de4e26b27",
           "principal": "cli"
         },
         {
@@ -365,8 +445,76 @@ window.tendMap = {
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "09cbb44cbbfcc0",
+          "state": "pass",
+          "stamp": "09cbb445afdced",
+          "principal": "cli"
+        },
+        {
+          "id": "c12",
+          "claim": "a line that is not a whole event, such as a settle with no amount, is skipped and counted, and never opens the cap or frees an open request",
+          "method": "code",
+          "who": null,
+          "evidence": "test/ledger.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "288adc75afdced",
+          "principal": "cli"
+        },
+        {
+          "id": "c13",
+          "claim": "a reserve refused on a limit says how much fits under the month, the week and the day together, and when its window frees",
+          "method": "code",
+          "who": null,
+          "evidence": "test/ledger.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "01c30445afdced",
+          "principal": "cli"
+        },
+        {
+          "id": "c14",
+          "claim": "no read writes anything, and a state that cannot be saved stops the event before it is written",
+          "method": "code",
+          "who": null,
+          "evidence": "test/ledger.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "93868fc5afdced",
+          "principal": "cli"
+        },
+        {
+          "id": "c15",
+          "claim": "a month of 150,000 calls and totals rebuilt from 150,000 busy minutes are read whole",
+          "method": "code",
+          "who": null,
+          "evidence": "test/ledger-size.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "bcb04ed4b2df87",
+          "principal": "cli"
+        },
+        {
+          "id": "c16",
+          "claim": "the owner's budgets file is read strictly, and one that names another format says which of the two to update",
+          "method": "code",
+          "who": null,
+          "evidence": "test/budgets.test.ts",
+          "reads": [],
+          "state": "pass",
+          "stamp": "ace0ac28ffd9c2",
+          "principal": "cli"
+        },
+        {
+          "id": "c17",
+          "claim": "the core imports nothing that reads or writes, and each module imports only the modules it may",
+          "method": "code",
+          "who": null,
+          "evidence": "test/layers.test.ts",
+          "reads": [
+            "src/"
+          ],
+          "state": "pass",
+          "stamp": "dc34c23839b480",
           "principal": "cli"
         }
       ],
@@ -389,17 +537,23 @@ window.tendMap = {
         "2026-11-04 the vector pinned at b22982d, with the umbrella's lock cases: a reservation now stays open however old, read from every month up to this one, and every lock case holds. Reading only the month before made the across-months check fail again; pacing comes next",
         "2026-11-04 a torn last line no longer halts spending (found by cultivate in production): readers skip and count a line that is not a whole event, status shows torn_lines, and the next event starts a fresh line. Gluing the next event to the fragment made the check fail; the seat log got the same fix",
         "2026-11-04 a decision folds in only what is new: running totals in state.json. On a copy of the real 180,000-line ledger the first decision built the state in 135 ms and each after it took 2 to 3 ms. Folding an older month out of order, or skipping a trailing partial line, each made a check fail",
-        "2026-11-04 pacing built: day and week limits inside the month, windows counted by the minute, `well status` shows the day and week. Building it found a fault in the umbrella vector b22982d, mine: under the full rule, the steps' week of 1.00 binds once step 15 raises the cap to 1.50, and the across-months cases get the derived $0.10 day. The correction, with the minute rule and two boundary cases, landed in the umbrella as 9bf3e32, byte for byte; well pins it and passes it whole, and removing the day check made the pacing checks fail"
+        "2026-11-04 pacing built: day and week limits inside the month, windows counted by the minute, `well status` shows the day and week. Building it found a fault in the umbrella vector b22982d, mine: under the full rule, the steps' week of 1.00 binds once step 15 raises the cap to 1.50, and the across-months cases get the derived $0.10 day. The correction, with the minute rule and two boundary cases, landed in the umbrella as 9bf3e32, byte for byte; well pins it and passes it whole, and removing the day check made the pacing checks fail",
+        "2026-12-24 one malformed settle from another client opened the cap: its missing amount made every sum compare as within the limit, so $900 fitted a $1 cap. An event of no known kind freed an open request. Both are now torn lines, skipped and counted. The owner's real ledger held none",
+        "2026-12-24 two crashes at real size, both from spreading a list into Math.max: `well breaches` failed past about 125,000 calls in one month, and a rebuild of the totals failed past as many busy minutes, which would have refused every call",
+        "2026-12-24 the state was saved again after each event was written, so a failure there told the caller its reserve had failed while it stood. It is saved once, before; status no longer writes it at all",
+        "2026-12-24 a review of the fix found a way around it: a copy of well from before 0.9.0 could fold the bad settle and save the sum as null, which read as nothing spent. A state with any number that cannot be counted is now rebuilt; copies already folding unknown events are only cured by updating them",
+        "2026-12-24 split into modules with the sums in one place. On a copy of the real ledger 97 answers matched the old code's, old and new copies took turns on one folder without a rebuild, and breaches read it in 3.2 s instead of 5.6 s",
+        "2026-12-24 open: the lock is one per month file, so at midnight on the first a writer for each month can decide at once. The lock's name is the umbrella's contract, so the change starts there"
       ],
       "releases": null,
       "release": null,
-      "state": "open",
+      "state": "done",
       "proof": {
         "from": [
           "ledger"
         ],
-        "pass": 1,
-        "claimed": 10,
+        "pass": 17,
+        "claimed": 0,
         "fail": 0,
         "human": 0,
         "open": 0
@@ -409,9 +563,15 @@ window.tendMap = {
     {
       "id": "seats",
       "kind": "loop",
-      "title": "seats: no session starts that would exhaust the shared window",
-      "dek": "A seat budget refuses the agent session that would exhaust a subscription's usage window, before it starts, by the provider's own reading of the window and the sessions running at once. Two sources of readings are built; the start gate waits until a measured week shows the readings would have refused the starts that used up a window.",
-      "narrative": [],
+      "title": "A gate on the shared subscription window",
+      "dek": "A seat budget refuses the agent session that would exhaust a subscription's usage window, before it starts, by the provider's own reading and the sessions already running.",
+      "narrative": [
+        {
+          "heading": "Why it exists",
+          "text": "Two sources of readings are built. The start gate waits until a measured week shows the readings would have refused the starts that used up a window.",
+          "blocks": []
+        }
+      ],
       "shape": null,
       "flow": null,
       "capability": null,
@@ -427,8 +587,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/seat-note.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "bc0606697298bb",
+          "state": "pass",
+          "stamp": "bc06066c26ea93",
           "principal": "cli"
         },
         {
@@ -438,8 +598,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/conductor.test.ts",
           "reads": [],
-          "state": "claimed",
-          "stamp": "8140f706811d68",
+          "state": "pass",
+          "stamp": "8140f7057738ed",
           "principal": "cli"
         },
         {
@@ -475,7 +635,8 @@ window.tendMap = {
       "jobEdges": [],
       "solvedBy": [],
       "tried": [
-        "2026-11-05 the repository went public with a fresh history. The plan, its backtest and the coverage weeks measured one owner's own sessions, so they stay in that owner's private record; the start gate is built here once a week of readings clears the bar fixed there before it ran"
+        "2026-11-05 the repository went public with a fresh history. The plan, its backtest and the coverage weeks measured one owner's own sessions, so they stay in that owner's private record; the start gate is built here once a week of readings clears the bar fixed there before it ran",
+        "2026-12-24 an audit found that no command calls the conductor source, and that nothing reads the log `well seat note` keeps. Both wait for the start gate"
       ],
       "releases": null,
       "release": null,
@@ -484,8 +645,8 @@ window.tendMap = {
         "from": [
           "seats"
         ],
-        "pass": 0,
-        "claimed": 2,
+        "pass": 2,
+        "claimed": 0,
         "fail": 0,
         "human": 0,
         "open": 2
@@ -495,12 +656,12 @@ window.tendMap = {
     {
       "id": "the-owner",
       "kind": "persona",
-      "title": "the owner: tools that spend money on their own, and no one total",
-      "dek": "A person who builds products alone with a factory of agents. Several of those agents call paid services in the same hour: a judge, a search, a model, later ads and domains. They set what a month may cost, and they want that to hold without watching every run.",
+      "title": "The owner of tools that spend money",
+      "dek": "A person who builds products alone with many agents that call paid services, and wants what a month may cost to hold without watching every run.",
       "narrative": [
         {
-          "heading": null,
-          "text": "It is a morning after an overnight run. Two tools both stayed under their own caps, and the bill is still higher than the owner agreed, because neither knew about the other. One call timed out and was sent again, and the provider charged both.",
+          "heading": "Why it exists",
+          "text": "Several of those agents call paid services in the same hour: a judge, a search, a model, later ads and domains.\n\nIt is a morning after an overnight run. Two tools both stayed under their own caps, and the bill is still higher than the owner agreed, because neither knew about the other. One call timed out and was sent again, and the provider charged both.",
           "blocks": []
         }
       ],
@@ -550,8 +711,8 @@ window.tendMap = {
     {
       "id": "well",
       "kind": "loop",
-      "title": "well: one door for every call that costs money or needs a key",
-      "dek": "Every program the owner runs spends through one shared ledger: it reserves the estimate before a paid call, is refused when the owner's budget would be passed by everything spent and held, settles what was charged, and never resends a call that may already have been charged. The bet holds if the clients that spend on one budget together never pass its cap over a month, and if the month's ledger matches the provider's bill within the size of one call.",
+      "title": "One door for every paid call and every key",
+      "dek": "Every program the owner runs spends through one shared ledger that holds the owner's budget across all of them, and never sends again a call that may already have been charged.",
       "narrative": [
         {
           "heading": null,
@@ -561,6 +722,11 @@ window.tendMap = {
         {
           "heading": "How well works",
           "text": "The [ledger](ledger.tend.html) is the first part: one append-only file per budget per month, a directory as the lock, and a rule written once as a test vector in the umbrella that every client passes. The [command](command.tend.html) is the second, so a client in any language calls well instead of carrying the library. [Keys](keys.tend.html) are the third, so well is the one door a cooperating client asks for a secret. [Seats](seats.tend.html), planned, would budget the shared agent window the way the ledger budgets money.\n\nwell is a library and a command over files, never a proxy or a server.",
+          "blocks": []
+        },
+        {
+          "heading": "Why it exists",
+          "text": "The bet holds if the clients that spend on one budget together never pass its cap over a month, and if the month's ledger matches the provider's bill within the size of one call.",
           "blocks": []
         }
       ],
@@ -585,16 +751,16 @@ window.tendMap = {
         },
         {
           "id": "c2",
-          "claim": "the suite runs, counts at least one test, and fails when a run leaves a file behind",
+          "claim": "a run of the suite fails when it leaves a file behind, and names the file",
           "method": "code",
           "who": null,
-          "evidence": "scripts/test.ts",
+          "evidence": "test/runner.test.ts",
           "reads": [
-            "test/"
+            "scripts/"
           ],
-          "state": "open",
-          "stamp": null,
-          "principal": null
+          "state": "pass",
+          "stamp": "64f6d40bec8656",
+          "principal": "cli"
         },
         {
           "id": "c3",
@@ -605,11 +771,12 @@ window.tendMap = {
           "reads": [
             "AGENTS.md",
             "CLAUDE.md",
-            "docs/"
+            "docs/architecture.md",
+            "docs/engineering.md"
           ],
-          "state": "open",
-          "stamp": null,
-          "principal": null
+          "state": "pass",
+          "stamp": "f047743d458f08",
+          "principal": "cli"
         },
         {
           "id": "c4",
@@ -618,24 +785,8 @@ window.tendMap = {
           "who": null,
           "evidence": "test/hard-limits.test.ts",
           "reads": [],
-          "state": "open",
-          "stamp": null,
-          "principal": null
-        },
-        {
-          "id": "c5",
-          "claim": "the bed page's lede is the README's lead paragraph, and its proof band carries the package's version, its runtime dependencies and the core page's invariants",
-          "method": "code",
-          "who": null,
-          "evidence": "test/page.test.ts",
-          "reads": [
-            "index.html",
-            "README.md",
-            "package.json",
-            "AGENTS.md"
-          ],
           "state": "pass",
-          "stamp": "399836efcb1908",
+          "stamp": "af65ba8f04a2c1",
           "principal": "cli"
         }
       ],
@@ -658,20 +809,23 @@ window.tendMap = {
         "2026-10-26 keys shipped: `well run` and `well key set`; version 0.2.0",
         "2026-11-04 the test gaps closed: rounding to the millionth pinned, the same key in two budgets, the runner shown to fail a leftover, and every test refusing to start without WELL_TMP, so tend2 verify now runs through scripts/test.ts and its leftover check",
         "2026-11-04 the layer rules are held by a test: no clock, environment, home or temporary-folder read outside the command but the lock's named three, and each module imports only its layers. It failed first on `well run` reading the environment itself, which the command now passes in; an import the ledger may not have made it fail again",
-        "2026-11-05 the bed page landed as index.html, from plotplot v1.11.0's reference, unpublished until the owner opens the repository; its lede and the README's lead are one text, held by test/page.test.ts, which failed first on the old README lead"
+        "2026-11-05 the bed page landed as index.html, from plotplot v1.11.0's reference, unpublished until the owner opens the repository; its lede and the README's lead are one text, held by test/page.test.ts, which failed first on the old README lead",
+        "2026-12-24 the page moved to plotplot.ai/well/ on the owner's word, so index.html, its test and the brand pin are gone from here",
+        "2026-12-24 audited whole (docs/reviews/2026-12-24-whole-repository-audit.md) and refactored; the map converted to tend's names",
+        "2026-12-24 the references check read all of docs/, the map included, so a stamp earned on any other page made it stale; it now reads the two pages its claim names"
       ],
       "releases": null,
       "release": null,
-      "state": "open",
+      "state": "needs-you",
       "proof": {
         "from": [
           "well"
         ],
-        "pass": 1,
+        "pass": 3,
         "claimed": 0,
         "fail": 0,
         "human": 1,
-        "open": 3
+        "open": 0
       },
       "capture": null
     }
@@ -684,7 +838,7 @@ window.tendMap = {
       "gap": {
         "rule": "job-no-id",
         "page": "the-owner",
-        "line": 7,
+        "line": 10,
         "message": "#the-owner's job \"When several of my tools spend on one budget, I want them to share one cap, so together they never pass what I agreed.\" has no id, so no feature can name it"
       },
       "recommend": "give the job an id as the story's last word, before its source (`… so I can … #<job-id> · from …`), and name it in the `## For #the-owner#<job-id>` of the feature that does it; or, to leave it as it is, say why: `tend tried docs/tend/the-owner.tend.html \"job-no-id: <why it waits>\"`",

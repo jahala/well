@@ -106,9 +106,10 @@ test("a decision's cost stays flat from a thousand lines to two hundred thousand
     reserve(key("f"));
     const times: number[] = [];
     for (let i = 0; i < 15; i++) {
-      const started = performance.now();
+      const started = process.cpuUsage();
       reserve(`${i}`.padStart(64, "e"));
-      times.push(performance.now() - started);
+      const used = process.cpuUsage(started);
+      times.push((used.user + used.system) / 1000);
     }
     return median(times);
   };
