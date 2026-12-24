@@ -142,7 +142,7 @@ Why: a caller refused with only `cap-day` had to read the ledger to know what to
 
 ### The budgets file may name its format
 
-Why: when `day_usd` and `week_usd` were added, every older pinned copy refused every call with a field name as the only clue. The file may now carry `"format": "well-budgets/2"`, and a copy that reads another format says which it reads and that the older of the two needs updating. A file without a format is read as today's: copies from before 0.9.0 read `format` as a budget and refuse the file, so the owner adds it only once every pinned copy is 0.9.0 or later.
+Why: when `day_usd` and `week_usd` were added, every older pinned copy refused every call with a field name as the only clue. The file may now carry `"format": "well-budgets/2"`, and a copy that reads another format says which it reads and that the older of the two needs updating. A file without a format is read as today's: copies from before 0.9.0 read `format` as a budget and refuse the file, so the owner could not add it while any was in use. The last of them went on 2026-12-24.
 
 ### One budget's spend by tool and moment, and a month's closed lines
 

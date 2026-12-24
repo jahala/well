@@ -571,7 +571,8 @@ window.tendMap = {
         "2026-12-24 split into modules with the sums in one place. On a copy of the real ledger 97 answers matched the old code's, old and new copies took turns on one folder without a rebuild, and breaches read it in 3.2 s instead of 5.6 s",
         "2026-12-24 open: the lock is one per month file, so at midnight on the first a writer for each month can decide at once. The lock's name is the umbrella's contract, so the change starts there",
         "2026-12-24 every page that told clients to copy src/ledger/ now says to call the command: all three copies found had fallen behind, and one step through the command costs less processor time (150 ms) than the judge runner's copy (199 ms)",
-        "2026-12-24 the umbrella's contract (jahala/plotplot PRs 312 and 313) taken whole: one lock per budget, the moment read under it, only the reserving tool closes, and a call nobody can price settles at its estimate. The state file is version 4, so it goes live only once no client carries a copy"
+        "2026-12-24 the umbrella's contract (jahala/plotplot PRs 312 and 313) taken whole: one lock per budget, the moment read under it, only the reserving tool closes, and a call nobody can price settles at its estimate. The state file is version 4, so it goes live only once no client carries a copy",
+        "2026-12-24 the last copies of the ledger are gone: graft, pollen and the judge skill call the command. Moving the judge skill showed that a client must write its own claim before it reserves, because a run stopped during the wait for well otherwise leaves a held call its own records do not know"
       ],
       "releases": null,
       "release": null,
@@ -802,7 +803,7 @@ window.tendMap = {
             "docs/architecture.md",
             "docs/engineering.md"
           ],
-          "state": "pass",
+          "state": "claimed",
           "stamp": "f047743a0a8055",
           "principal": "cli"
         },
@@ -846,13 +847,13 @@ window.tendMap = {
       ],
       "releases": null,
       "release": null,
-      "state": "done",
+      "state": "open",
       "proof": {
         "from": [
           "well"
         ],
-        "pass": 4,
-        "claimed": 0,
+        "pass": 3,
+        "claimed": 1,
         "fail": 0,
         "human": 0,
         "open": 0
