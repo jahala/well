@@ -814,7 +814,7 @@ window.tendMap = {
         "2026-12-24 the page moved to plotplot.ai/well/ on the owner's word, so index.html, its test and the brand pin are gone from here",
         "2026-12-24 audited whole (docs/reviews/2026-12-24-whole-repository-audit.md) and refactored; the map converted to tend's names",
         "2026-12-24 the references check read all of docs/, the map included, so a stamp earned on any other page made it stale; it now reads the two pages its claim names",
-        "2026-12-24 human: approved c1 in chat — \"yes\"",
+        "2026-12-24 human: approved c1 in chat: \"yes\"",
         "2026-12-24 the owner approved the goal in chat, answering 'yes' to: Is this still the goal of well: \"the clients that spend on one budget together never pass its cap\"?"
       ],
       "releases": null,
