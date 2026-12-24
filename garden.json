@@ -4,11 +4,11 @@
   "kind": [
     "capability"
   ],
-  "version": "0.9.0",
+  "version": "0.10.0",
   "install": {
     "git": {
       "url": "https://github.com/jahala/well.git",
-      "rev": "e1287bc045b453c053be11bf97e7bb85097b7b7a"
+      "rev": "b37a840c915bef0124042f8d6d2b25a201e72626"
     }
   },
   "faces": {
@@ -40,7 +40,7 @@
   "flagged": [
     {
       "what": "install.git.rev",
-      "why": "names the release commit for 0.9.0, kept in master's history by a merge commit. Every landing after it leaves the pin behind until the next release; test/manifest.test.ts holds that the pin is in this history and carries the command."
+      "why": "names the release commit for 0.10.0, kept in master's history by a merge commit. Every landing after it leaves the pin behind until the next release; test/manifest.test.ts holds that the pin is in this history and carries the command."
     },
     {
       "what": "install.git",

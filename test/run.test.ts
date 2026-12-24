@@ -130,6 +130,7 @@ test("run settles, releases or leaves open by what the child reports, and exits 
     ["not-sent", 7, { ok: true, exit: 7, event: "release", why: "not-sent" }, ["reserve", "release"]],
     ["refused", 1, { ok: true, exit: 1, event: "release", why: "refused" }, ["reserve", "release"]],
     ["0.05", 0, { ok: true, exit: 0, event: "settle", usd: 0.05 }, ["reserve", "settle"]],
+    ["unpriced", 0, { ok: true, exit: 0, event: "settle", usd: 0.02, unpriced: true }, ["reserve", "settle"]],
     ["lots", 0, { ok: false, exit: 0, reason: "bad-charge" }, ["reserve"]],
     [`1${"0".repeat(400)}`, 0, { ok: false, exit: 0, reason: "bad-charge" }, ["reserve"]],
     ["0.0000004", 0, { ok: false, exit: 0, reason: "bad-charge" }, ["reserve"]],
@@ -162,7 +163,7 @@ test("a release that cannot be written is reported, so the caller knows the rese
   const p = place(t);
   // The Keychain is asked between the reserve and the release; another writer holds the ledger's
   // lock meanwhile, so the release as not sent cannot be written.
-  const lock = path.join(p.dir, "judge", `${new Date().toISOString().slice(0, 7)}.jsonl.lock`);
+  const lock = path.join(p.dir, "judge", "ledger.lock");
   const busy: Security = () => {
     mkdirSync(lock);
     return { status: 44, stdout: "" };

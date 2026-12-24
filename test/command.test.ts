@@ -23,7 +23,7 @@ const windows = (spentUsd: number, limitUsd: number) => ({ day: { spent_usd: spe
 
 /** Writes an event through the library at a chosen moment, and insists it was allowed. */
 function history(dir: string, budget: string, event: "reserve" | "settle", digit: string, usd: number, at: string): void {
-  assert.deepEqual(appendEvent({ dir, budget, tool: "a", event, key: key(digit), usd, at }), { ok: true });
+  assert.deepEqual(appendEvent({ dir, budget, tool: "a", event, key: key(digit), usd, now: () => at }), { ok: true });
 }
 
 const files = (dir: string): string[] => readdirSync(dir, { recursive: true, encoding: "utf8" }).sort();
@@ -49,13 +49,14 @@ test("status says what one tool spent since a moment", (t) => {
 test("export prints one line per settle and release, each valid by the ledger's contract", (t) => {
   const dir = ledgerFolder(t, { judge: unpaced(5) });
   const args = (event: string, digit: string, ...rest: string[]) => [event, "--dir", dir, "--budget", "judge", "--tool", "a", "--key", key(digit), ...rest];
-  for (const command of [args("reserve", "a", "--usd", "0.2"), args("settle", "a", "--usd", "0.1"), args("reserve", "b", "--usd", "0.2"), args("release", "b", "--why", "refused")]) assert.equal(well(command).exit, 0);
+  for (const command of [args("reserve", "a", "--usd", "0.2"), args("settle", "a", "--usd", "0.1"), args("reserve", "b", "--usd", "0.2"), args("release", "b", "--why", "refused"), args("reserve", "c", "--usd", "0.3"), args("settle", "c", "--usd", "0.3", "--unpriced")]) assert.equal(well(command).exit, 0);
   const run = (...extra: string[]) => spawnSync(process.execPath, [cli, "export", "--dir", dir, ...extra], { encoding: "utf8" });
   const ran = run();
   assert.deepEqual([ran.status, ran.stderr], [0, ""]);
   const lines = ran.stdout.split("\n").filter(Boolean).map((line) => JSON.parse(line) as LedgerLine);
   assert.deepEqual(lines, ledgerLines(dir).filter((line) => line.event !== "reserve"));
-  assert.deepEqual(lines.map((line) => [line.event, line.usd, line.why]), [["settle", 0.1, undefined], ["release", 0, "refused"]]);
+  assert.deepEqual(lines.map((line) => [line.event, line.usd, line.why]), [["settle", 0.1, undefined], ["release", 0, "refused"], ["settle", 0.3, undefined]]);
+  assert.deepEqual(lines.map((line) => line.unpriced), [undefined, undefined, true]);
   const schema = JSON.parse(readFileSync(path.join(fixtures, "ledger.schema.json"), "utf8")) as object;
   const valid = new Ajv2020({ allErrors: true, strict: false }).compile(schema);
   for (const line of ledgerLines(dir)) assert.ok(valid(line), JSON.stringify(valid.errors));
@@ -153,7 +154,7 @@ test("a budget's own day and week limits are read, and win over the ones derived
 test("a read the lock keeps out exits 3, locked, so it is never mistaken for a breach or a refusal", (t) => {
   const dir = ledgerFolder(t, { judge: unpaced(5) });
   history(dir, "judge", "reserve", "a", 0.1, now());
-  mkdirSync(`${monthFile(dir, "judge", thisMonth())}.lock`);
+  mkdirSync(path.join(dir, "judge", "ledger.lock"));
   for (const args of [["status", "--budget", "judge"], ["status", "--budget", "judge", "--tool", "a"], ["export"], ["breaches"]]) {
     const started = Date.now();
     const { exit, out } = well([...args, "--dir", dir]);

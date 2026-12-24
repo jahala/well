@@ -17,11 +17,12 @@ const event = { dir: "/d", budget: "judge", tool: "a", key: key("a") };
 const run = { ...event, estimate: "0.02", secret: "well-test/judge", env: "JUDGE_KEY", keychain: "/tmp/k.keychain-db" };
 
 test("every command reads into its own values, with the clock and the folder filled in", () => {
-  const money = { dir: "/d", budget: "judge", tool: "a", key: key("a"), at };
+  const money = { dir: "/d", budget: "judge", tool: "a", key: key("a") };
   const item = { service: "api.example.com", account: "judge" };
   const cases: [string[], object][] = [
     [["reserve", ...flags(event, { usd: "0.25" })], { name: "reserve", ...money, usd: 0.25 }],
     [["settle", ...flags(event, { usd: "0", dir: null })], { name: "settle", ...money, dir: context.dir, usd: 0 }],
+    [["settle", ...flags(event, { usd: "0.25" }), "--unpriced"], { name: "settle", ...money, usd: 0.25, unpriced: true }],
     [["release", ...flags(event, { why: "refused" })], { name: "release", ...money, why: "refused" }],
     [["status", "--budget", "judge"], { name: "status", dir: context.dir, budget: "judge", period: "2026-10", at }],
     [["status", "--budget", "judge", "--period", "2026-09", "--dir", "/d"], { name: "status", dir: "/d", budget: "judge", period: "2026-09", at }],
@@ -59,6 +60,9 @@ test("a usage error names what is wrong", () => {
     [spend({ usd: null }, "settle"), /needs --usd/],
     ...["abc", "-0.1", "1e-3", huge, "0.0000004", "1000000.000001", ".5"].map((usd): [string[], RegExp] => [["reserve", ...flags(event), `--usd=${usd}`], /--usd must be dollars/]),
     [["settle", ...flags(event), `--usd=${huge}`], /--usd must be dollars/],
+    [[...spend({}), "--unpriced"], /reserve does not take --unpriced/],
+    [[...spend({ usd: null }, "settle"), "--unpriced"], /needs --usd/],
+    [spend({ unpriced: "yes" }, "settle"), /flags only/],
     [spend({ usd: "" }), /--usd must not be empty/],
     [spend({ dir: "" }), /--dir must not be empty/],
     [[...spend({ usd: null }), "--usd"], /--usd/],

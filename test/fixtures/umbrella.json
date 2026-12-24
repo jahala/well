@@ -1,22 +1,22 @@
 {
   "repository": "jahala/plotplot",
-  "commit": "66fde83104caed23c17fa10777e05c4f3b211a19",
+  "commit": "55d202f0644a1af0b97fc71e22ec886f8928370f",
   "files": {
     "ledger-vector.json": {
       "path": "contracts/fixtures/ledger/vector.json",
-      "sha256": "0da0cccda5c3ff1cdd031825041127c5b29c51c88ec16ec29716b821115fa123"
+      "sha256": "c2d844d6234a91de1b35a5dc8c743f5f2f4b888c8bd89c890765b6c711f7fca7"
     },
     "ledger-lock.json": {
       "path": "contracts/fixtures/ledger/lock.json",
-      "sha256": "caeae7e7ecf453a8c8f12a5fdf75988a3e40aedf103ed4bb37487229b5f5a1bc"
+      "sha256": "dc201eb852102741f73ec6777b83ac505764bab52734cd707a643bfb3bd55d27"
     },
     "ledger.schema.json": {
       "path": "contracts/ledger.schema.json",
-      "sha256": "19f5d5394f52d8dd6c4c08e7820d6ce3ce5282a06b1b82036748e433da162f0c"
+      "sha256": "f3a757d2fdbf56e57159c372eb9225204150a73afae7c2ca3a2720f273395007"
     },
     "manifest.schema.json": {
       "path": "contracts/manifest.schema.json",
-      "sha256": "9e0ae76508b320ce00a14b7f223e003115e02e5a6db908979cce60172c390fbb"
+      "sha256": "6c142a60315e315e8d3273d8026934b887c0530c61b14251eb7bc0aecf744ca2"
     }
   }
 }

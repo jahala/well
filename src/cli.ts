@@ -39,6 +39,8 @@ interface Outcome {
   aside?: object;
 }
 
+const now = (): string => new Date().toISOString();
+
 const written = (answer: { ok: boolean }): Outcome => ({ exit: answer.ok ? ALLOWED : REFUSED, lines: [answer] });
 const read = (answer: { ok: boolean; reason?: string }): Outcome => ({ exit: answer.reason === "locked" ? FAULT : answer.ok ? ALLOWED : REFUSED, lines: [answer] });
 
@@ -52,10 +54,11 @@ function carryOut(command: Command): Outcome {
   const lockWaitMs = READ_LOCK_WAIT_MS;
   switch (command.name) {
     case "reserve":
+      return written(appendEvent({ ...command, event: command.name, now }));
     case "settle":
-      return written(appendEvent({ ...command, event: command.name }));
+      return written(appendEvent({ ...command, event: command.name, now }));
     case "release":
-      return written(appendEvent({ ...command, event: command.name }));
+      return written(appendEvent({ ...command, event: command.name, now }));
     case "status":
       return read(readStatus({ ...command, lockWaitMs }));
     case "spend":
@@ -77,7 +80,7 @@ function carryOut(command: Command): Outcome {
       return stored.ok ? { exit: ALLOWED, lines: [{ ok: true, secret }] } : written(stored);
     }
     case "run": {
-      const deps = { security: systemSecurity, now: () => new Date().toISOString(), scratch: tmpdir(), environment: process.env };
+      const deps = { security: systemSecurity, now, scratch: tmpdir(), environment: process.env };
       const { exit, report } = runWithSecret(command.request, deps);
       return { exit, lines: [report] };
     }
@@ -91,7 +94,7 @@ function carryOut(command: Command): Outcome {
 }
 
 function main(argv: readonly string[]): Outcome {
-  const parsed = parse(argv, { now: new Date().toISOString(), dir: path.join(homedir(), ".local", "share", "well") });
+  const parsed = parse(argv, { now: now(), dir: path.join(homedir(), ".local", "share", "well") });
   if (!parsed.ok) return argv[0] === "seat" ? { exit: ALLOWED, lines: [`well: ${parsed.usage.replace(/\s+/g, " ")}`] } : { exit: USAGE, lines: [parsed] };
   try {
     return carryOut(parsed.command);

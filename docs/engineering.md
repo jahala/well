@@ -41,7 +41,7 @@ The check and map jobs run on GitHub's macOS runners, because the keys tests nee
 2. Copy the vector whole to `test/fixtures/ledger-vector.json`, and the lock cases (`jahala/plotplot:contracts/fixtures/ledger/lock.json`) to `test/fixtures/ledger-lock.json`.
 3. Write the new commit and each changed file's sha256 into `test/fixtures/umbrella.json`, and run `node scripts/compare-umbrella.ts`.
 4. Run `npm run check`; change `src/ledger/rule.ts` until every step passes.
-5. If the change alters the lock or the state file, first check for yourself that no client carries a copy of the ledger, by searching every project's main branch and the owner's skills for `underLock`. Then move the installed command only while no `well` command runs, because one under way still holds the old code.
+5. If the change alters the lock or the state file, first check for yourself that no client carries a copy of the ledger, by searching every project's main branch and the owner's skills for `underLock`. Then move the installed command only while no `well` command runs, because one under way still holds the old code: a `well run` keeps the old lock until it settles.
 
 ### Give a client the ledger
 
@@ -61,6 +61,7 @@ A client that needs a secret lets well hold it, and reports its charge in the fi
 well run --budget judge --tool my-tool --key "$key" --estimate 0.02 \
   --secret api.example.com/judge --env EXAMPLE_API_KEY -- my-tool call
 # inside my-tool, after the call: echo 0.018 > "$WELL_CHARGE"
+# or, if it was charged and nobody can tell how much: echo unpriced > "$WELL_CHARGE"
 ```
 
 Never give a client a copy of `src/ledger/`; `docs/architecture.md` says why.

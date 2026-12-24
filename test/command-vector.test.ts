@@ -9,7 +9,7 @@ const now = (): string => new Date().toISOString();
 
 function eventArgs(dir: string, step: Step): string[] {
   const args = [step.event, "--dir", dir, "--budget", vector.budget, "--tool", step.tool, "--key", step.key];
-  return step.event === "release" ? [...args, "--why", step.why ?? "reconciled"] : [...args, "--usd", String(step.usd)];
+  return step.event === "release" ? [...args, "--why", step.why ?? "reconciled"] : [...args, "--usd", String(step.usd), ...(step.unpriced ? ["--unpriced"] : [])];
 }
 
 test("the command answers every step of the vector as the library does, writes the same ledger, and status sums it", (t) => {

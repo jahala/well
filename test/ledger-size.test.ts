@@ -18,7 +18,7 @@ test("a month of 150,000 calls, and totals rebuilt from 150,000 busy minutes, ar
   const start = Date.parse("2026-06-01T00:00:00.000Z");
   writeLines(dir, calls.flatMap((i) => call("month", i, "2026-10-02T10:00:00.000Z")), "month");
   writeLines(dir, calls.flatMap((i) => call("minutes", i, new Date(start + i * 60_000).toISOString())), "minutes");
-  const last = { dir, budget: "minutes", tool: "a", key: key("f"), usd: 0.01, at: "2026-10-27T00:00:00.000Z" };
+  const last = { dir, budget: "minutes", tool: "a", key: key("f"), usd: 0.01, now: () => "2026-10-27T00:00:00.000Z" };
   const breaches = readBreaches({ dir });
   assert.ok("breaches" in breaches && breaches.ok && breaches.periods === 5);
   assert.equal(outcome(appendEvent({ ...last, event: "reserve" })), "allow");

@@ -9,15 +9,15 @@
 //
 // Every copy of well on the machine shares this file, whatever its version. A copy that finds another
 // STATE_VERSION rebuilds, so a new version makes old and new copies rebuild in turns, each decision
-// rereading the whole ledger, until every copy is updated.
+// rereading the whole ledger, until every copy is updated (docs/engineering.md).
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { monthFile, monthsOf, readBytes, sizeOf } from "./files.ts";
+import { monthFile, readBytes, sizesOf } from "./files.ts";
 import { parseLedger } from "./lines.ts";
 import { countable } from "./money.ts";
-import { addLines, noTotals, prune, type Totals } from "./rule.ts";
+import { addLines, noTotals, prune, type Held, type Totals } from "./rule.ts";
 
-const STATE_VERSION = 3;
+const STATE_VERSION = 4;
 
 /** The state as the file holds it. */
 interface StateFile {
@@ -25,8 +25,9 @@ interface StateFile {
   /** Bytes folded, by month file name. */
   files: Record<string, number>;
   spent: Record<string, number>;
-  open: Record<string, number>;
+  open: Record<string, Held>;
   recent: Record<string, number>;
+  unpriced: Totals["unpriced"];
   torn: number;
 }
 
@@ -50,17 +51,22 @@ const emptyState = (): State => ({ files: {}, totals: noTotals(), torn: 0 });
 
 const isSums = (value: unknown): value is Record<string, number> => value !== null && typeof value === "object" && Object.values(value).every(countable);
 
+const isHeld = (value: unknown): value is Held => {
+  const held = value as Partial<Held> | null;
+  return typeof held === "object" && held !== null && countable(held.usd) && typeof held.tool === "string" && typeof held.free === "boolean";
+};
+const isOpen = (value: unknown): value is Record<string, Held> => value !== null && typeof value === "object" && Object.values(value).every(isHeld);
+
 /**
- * The saved state, or an empty one to rebuild from. Every number is checked, because copies of well
- * before 0.9.0 counted a settle with no amount and saved the sum that made as null, which would read
- * as nothing spent.
+ * The saved state, or an empty one to rebuild from. Every value is checked, because a sum that is not
+ * a number would read as nothing spent.
  */
 function loadState(file: string): State {
   if (!existsSync(file)) return emptyState();
   try {
-    const { version, files, spent, open, recent, torn } = JSON.parse(readFileSync(file, "utf8")) as Partial<StateFile>;
-    if (version === STATE_VERSION && isSums(files) && isSums(spent) && isSums(open) && isSums(recent) && countable(torn)) {
-      return { files, totals: { spent, open: new Map(Object.entries(open)), recent }, torn };
+    const { version, files, spent, open, recent, unpriced, torn } = JSON.parse(readFileSync(file, "utf8")) as Partial<StateFile>;
+    if (version === STATE_VERSION && isSums(files) && isSums(spent) && isOpen(open) && isSums(recent) && isSums(unpriced?.spent) && isSums(unpriced.recent) && countable(torn)) {
+      return { files, totals: { spent, open: new Map(Object.entries(open)), recent, unpriced }, torn };
     }
   } catch {
     // An unreadable state is rebuilt from the ledger.
@@ -71,19 +77,18 @@ function loadState(file: string): State {
 /** Saves the state through a rename. Call it under the lock: one writer at a time, so one temporary name is enough. */
 export function saveState(dir: string, budget: string, { files, totals, torn }: State): void {
   const file = stateFile(dir, budget);
-  const state: StateFile = { version: STATE_VERSION, files, spent: totals.spent, open: Object.fromEntries(totals.open), recent: totals.recent, torn };
+  const state: StateFile = { version: STATE_VERSION, files, spent: totals.spent, open: Object.fromEntries(totals.open), recent: totals.recent, unpriced: totals.unpriced, torn };
   writeFileSync(`${file}.tmp`, JSON.stringify(state));
   renameSync(`${file}.tmp`, file);
 }
 
 /** Folds what every month file gained into the state. Null when the state must be rebuilt from nothing. */
-function fold(state: State, dir: string, budget: string, months: readonly string[]): { advanced: boolean } | null {
+function fold(state: State, dir: string, budget: string, sizes: ReadonlyMap<string, number>): { advanced: boolean } | null {
   const newest = Object.keys(state.files).sort().at(-1);
   let advanced = false;
-  for (const period of months) {
+  for (const [period, size] of sizes) {
     const file = monthFile(dir, budget, period);
     const name = path.basename(file);
-    const size = sizeOf(file);
     const done = state.files[name] ?? 0;
     if (size < done) return null;
     if (size === done) continue;
@@ -94,6 +99,7 @@ function fold(state: State, dir: string, budget: string, months: readonly string
     const { lines, torn } = parseLedger(bytes.subarray(0, whole).toString("utf8"));
     addLines(state.totals, period, lines);
     state.totals.recent = prune(state.totals.recent);
+    state.totals.unpriced.recent = prune(state.totals.unpriced.recent);
     state.torn += torn;
     state.files[name] = done + whole;
     advanced = true;
@@ -102,13 +108,13 @@ function fold(state: State, dir: string, budget: string, months: readonly string
 }
 
 /** Totals from the last whole line on: what the state holds, plus each file's trailing partial line. */
-function withTails(state: State, dir: string, budget: string, months: readonly string[]): { totals: Totals; torn: number } {
-  const { spent, open, recent } = state.totals;
-  const totals: Totals = { spent: { ...spent }, open: new Map(open), recent: { ...recent } };
+function withTails(state: State, dir: string, budget: string, sizes: ReadonlyMap<string, number>): { totals: Totals; torn: number } {
+  const { spent, open, recent, unpriced } = state.totals;
+  const totals: Totals = { spent: { ...spent }, open: new Map(open), recent: { ...recent }, unpriced: { spent: { ...unpriced.spent }, recent: { ...unpriced.recent } } };
   let torn = state.torn;
-  for (const period of months) {
+  for (const [period, size] of sizes) {
     const file = monthFile(dir, budget, period);
-    const tail = parseLedger(readBytes(file, state.files[path.basename(file)] ?? 0, sizeOf(file)).toString("utf8"));
+    const tail = parseLedger(readBytes(file, state.files[path.basename(file)] ?? 0, size).toString("utf8"));
     addLines(totals, period, tail.lines);
     torn += tail.torn;
   }
@@ -118,17 +124,17 @@ function withTails(state: State, dir: string, budget: string, months: readonly s
 /**
  * What a budget's ledger adds up to for a period: spent in it, every open reservation of any age, and
  * the lines that are not events. A period older than the newest month is reread whole, as the ledger
- * stood then. It writes nothing. Call it under the ledger's lock.
+ * stood then. It writes nothing. Call it under the budget's lock; an older period may instead be read
+ * outside it, from the sizes taken under it, because a ledger is append-only.
  */
-export function standingAt(dir: string, budget: string, period: string): Standing {
-  const months = monthsOf(dir, budget);
-  const upTo = months.filter((month) => month <= period);
-  if (upTo.length < months.length) return { ...withTails(emptyState(), dir, budget, upTo), advanced: null };
+export function standingAt(dir: string, budget: string, period: string, sizes: ReadonlyMap<string, number> = sizesOf(dir, budget)): Standing {
+  const upTo = new Map([...sizes].filter(([month]) => month <= period));
+  if (upTo.size < sizes.size) return { ...withTails(emptyState(), dir, budget, upTo), advanced: null };
   let state = loadState(stateFile(dir, budget));
-  let folded = fold(state, dir, budget, months);
+  let folded = fold(state, dir, budget, sizes);
   if (!folded) {
     state = emptyState();
-    folded = fold(state, dir, budget, months);
+    folded = fold(state, dir, budget, sizes);
   }
-  return { ...withTails(state, dir, budget, months), advanced: folded?.advanced ? state : null };
+  return { ...withTails(state, dir, budget, sizes), advanced: folded?.advanced ? state : null };
 }

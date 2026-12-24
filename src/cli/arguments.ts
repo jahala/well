@@ -8,8 +8,9 @@ import { MAX_USD, parseDollars } from "../ledger/money.ts";
 import { CHARGE_VARIABLE, type RunRequest } from "../run.ts";
 
 export type Command =
-  | { name: "reserve" | "settle"; dir: string; budget: string; tool: string; key: string; usd: number; at: string }
-  | { name: "release"; dir: string; budget: string; tool: string; key: string; why: ReleaseWhy; at: string }
+  | { name: "reserve"; dir: string; budget: string; tool: string; key: string; usd: number }
+  | { name: "settle"; dir: string; budget: string; tool: string; key: string; usd: number; unpriced?: true }
+  | { name: "release"; dir: string; budget: string; tool: string; key: string; why: ReleaseWhy }
   | { name: "status"; dir: string; budget: string; period: string; at: string }
   | { name: "spend"; dir: string; budget: string; tool?: string; since: string }
   | { name: "export"; dir: string; budget?: string; period: string }
@@ -43,6 +44,7 @@ interface Values {
   key: string;
   usd: number;
   estimate: number;
+  unpriced: true;
   why: ReleaseWhy;
   period: string;
   since: string;
@@ -68,6 +70,7 @@ const checks: { [F in Flag]: { read: (text: string) => Values[F] | null; must: s
   key: { read: test(isKey), must: "the request's sha256 as 64 lowercase hex digits" },
   usd: { read: parseDollars, must: AMOUNT },
   estimate: { read: parseDollars, must: AMOUNT },
+  unpriced: { read: () => true, must: "given alone" },
   why: { read: (text) => RELEASE_WHYS.find((why) => why === text) ?? null, must: `one of ${RELEASE_WHYS.join(", ")}` },
   period: { read: test(isPeriod), must: "a month such as 2026-10" },
   since: { read: test(isMoment), must: MOMENT },
@@ -77,6 +80,9 @@ const checks: { [F in Flag]: { read: (text: string) => Values[F] | null; must: s
   keychain: { read: test((text) => /^\/[^\s"'\\]+$/.test(text)), must: "an absolute path with no space, quote or backslash" },
 };
 const flags = Object.keys(checks) as Flag[];
+
+/** The flags that are given alone, with no value after them. */
+const switches: readonly Flag[] = ["unpriced"];
 
 /** What a command is given beside its flags. */
 interface Rest extends Context {
@@ -108,13 +114,13 @@ const storeKey = (name: "key set" | "key put"): Shape =>
   });
 
 /**
- * Every command. The money commands read the clock at the call and take no --at, so no caller can
- * choose the month it spends in; a test passes the moment through the library instead.
+ * Every command. The money commands take no --at, so no caller can choose the month it spends in: the
+ * clock is read once the ledger's lock is held. A test passes the moment through the library instead.
  */
 const shapes: Record<string, Shape> = {
-  reserve: shape(["budget", "tool", "key", "usd"], ["dir"], (given, { dir, now }) => ({ name: "reserve", dir, ...given, at: now })),
-  settle: shape(["budget", "tool", "key", "usd"], ["dir"], (given, { dir, now }) => ({ name: "settle", dir, ...given, at: now })),
-  release: shape(["budget", "tool", "key", "why"], ["dir"], (given, { dir, now }) => ({ name: "release", dir, ...given, at: now })),
+  reserve: shape(["budget", "tool", "key", "usd"], ["dir"], (given, { dir }) => ({ name: "reserve", dir, ...given })),
+  settle: shape(["budget", "tool", "key", "usd"], ["dir", "unpriced"], (given, { dir }) => ({ name: "settle", dir, ...given })),
+  release: shape(["budget", "tool", "key", "why"], ["dir"], (given, { dir }) => ({ name: "release", dir, ...given })),
   run: shape(["budget", "tool", "key", "estimate", "secret", "env"], ["dir", "keychain"], (given, { dir, child }) => {
     const [command, ...args] = child ?? [];
     return command === undefined ? new Usage("well run needs the command to run after --") : { name: "run", request: { dir, ...given, command, args } };
@@ -144,7 +150,7 @@ function find(words: readonly string[]): { name: string; shape: Shape; rest: rea
 }
 
 /** Checks each flag that was given, by its own check. */
-function readFlags(name: string, { required, optional }: Shape, texts: Partial<Record<Flag, string>>): Partial<Values> | Usage {
+function readFlags(name: string, { required, optional }: Shape, texts: Partial<Record<Flag, string | boolean>>): Partial<Values> | Usage {
   const given: Partial<Values> = {};
   const read = <F extends Flag>(flag: F, text: string): Usage | null => {
     const value = text === "" ? null : checks[flag].read(text);
@@ -159,7 +165,7 @@ function readFlags(name: string, { required, optional }: Shape, texts: Partial<R
       continue;
     }
     if (!required.includes(flag) && !optional.includes(flag)) return new Usage(`well ${name} does not take --${flag}`);
-    const wrong = read(flag, text);
+    const wrong = read(flag, String(text));
     if (wrong) return wrong;
   }
   return given;
@@ -173,10 +179,10 @@ export function parse(argv: readonly string[], context: Context): Parsed {
   const wrong = (message: string): Parsed => ({ ok: false, usage: message });
   const cut = argv.indexOf("--");
   const child = cut < 0 ? null : argv.slice(cut + 1);
-  let values: Partial<Record<Flag, string>>;
+  let values: Partial<Record<Flag, string | boolean>>;
   let words: string[];
   try {
-    const options = Object.fromEntries(flags.map((flag) => [flag, { type: "string" as const }]));
+    const options = Object.fromEntries(flags.map((flag) => [flag, { type: switches.includes(flag) ? ("boolean" as const) : ("string" as const) }]));
     ({ values, positionals: words } = parseArgs({ args: cut < 0 ? [...argv] : argv.slice(0, cut), options, strict: true, allowPositionals: true }));
   } catch (error) {
     return wrong((error as Error).message);

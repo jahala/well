@@ -20,7 +20,7 @@ const [dir, key, startAt] = process.argv.slice(1);
 while (Date.now() < Number(startAt)) {}
 let decision;
 try {
-  decision = appendEvent({ dir, budget: "judge", tool: "a", event: "reserve", key, usd: 0.6, at: "2026-10-15T12:00:00.000Z" });
+  decision = appendEvent({ dir, budget: "judge", tool: "a", event: "reserve", key, usd: 0.6, now: () => "2026-10-15T12:00:00.000Z" });
 } catch (error) {
   process.stdout.write(String(error.message));
   process.exit(3);
@@ -41,7 +41,7 @@ test("many writers meeting at a stale lock never pass the cap, and none crashes 
     const dir = mkdtempSync(path.join(scratchRoot, "lock-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     writeFileSync(path.join(dir, "budgets.json"), JSON.stringify({ judge: { period: "month", cap_usd: 1 } }));
-    const lock = path.join(dir, "judge", "2026-10.jsonl.lock");
+    const lock = path.join(dir, "judge", "ledger.lock");
     mkdirSync(lock, { recursive: true });
     const old = new Date(Date.now() - 120_000);
     utimesSync(lock, old, old);

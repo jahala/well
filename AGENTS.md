@@ -6,7 +6,7 @@ well is the garden's one door for every call that costs money or needs a key. A 
 
 well is for an owner whose tools spend money on their own: judge calls, model calls, searches, ads, domains. Each tool that keeps its own cap stays under it while together they overspend, a call that timed out may already have been charged, and keys sit where agents can read them.
 
-Today well holds three parts. The shared ledger (`src/ledger/`) keeps the rule, which lives in a test vector in the umbrella. The command (`src/cli.ts`) lets a client in any language spend through it: `well reserve`, `well settle`, `well release`, `well status`, `well export` and `well breaches`. The door for keys (`src/keychain.ts`, `src/run.ts`) makes well the only thing a cooperating client asks for a secret (not a lock: any program running as the owner can read an item well stored, `docs/architecture.md`): `well run` gives one paid call its secret, `well key set` stores a generated one, and `well key put` stores one a provider issued, read from standard input. Three clients still carry the rule themselves, as pinned copies of the ledger's code from before 0.9.0: pollen, graft and the owner's judge runner. Each moves to the command, as cultivate and glean have (issue 22). No client copies the ledger: every copy found on 2026-12-24 had fallen behind, and one applied no day or week limit. Budgets for subscription seats are planned (`docs/tend/seats.tend.html`); so far two sources of window readings are built: `well seat note`, which a Claude Code `statusLine` setting runs, and the conductor source (`src/conductor.ts`), which reads the rate-limit events the Conductor app stores, for a machine whose sessions run through it. No command calls the conductor source yet.
+Today well holds three parts. The shared ledger (`src/ledger/`) keeps the rule, which lives in a test vector in the umbrella. The command (`src/cli.ts`) lets a client in any language spend through it: `well reserve`, `well settle`, `well release`, `well status`, `well export` and `well breaches`. The door for keys (`src/keychain.ts`, `src/run.ts`) makes well the only thing a cooperating client asks for a secret (not a lock: any program running as the owner can read an item well stored, `docs/architecture.md`): `well run` gives one paid call its secret, `well key set` stores a generated one, and `well key put` stores one a provider issued, read from standard input. No client copies the ledger; each calls the command. Every copy found on 2026-12-24 had fallen behind, and one applied no day or week limit, so all of them went that day (issue 22). Budgets for subscription seats are planned (`docs/tend/seats.tend.html`); so far two sources of window readings are built: `well seat note`, which a Claude Code `statusLine` setting runs, and the conductor source (`src/conductor.ts`), which reads the rate-limit events the Conductor app stores, for a machine whose sessions run through it. No command calls the conductor source yet.
 
 well is not:
 
@@ -25,7 +25,7 @@ well is not:
 | seats | `src/seats.ts`: the readings `well seat note` logs; `src/conductor.ts`: the readings the Conductor app stores | io |
 | command | `src/cli/arguments.ts`: the arguments, read into one command, pure; `src/cli.ts`: the clock, the home folder and the environment, one JSON line out, and the exit code: 0 allowed, 1 refused (a Keychain failure included), 2 usage error, 3 a fault: the folder could not be read or written, or a read was locked out | all |
 
-I/O takes the folder, the moment and the tool as arguments. Only `src/cli.ts` reads the clock, the environment, the home folder and the temporary folder, and it passes them in; the lock's own age against a directory's mtime is the one named exception. `test/layers.test.ts` holds this, that the core does no I/O, and which modules each module may import. The long form, with every decision and the alternatives turned down, is `docs/architecture.md`.
+I/O takes the folder, the clock or the moment, and the tool as arguments. Only `src/cli.ts` reads the clock, the environment, the home folder and the temporary folder, and it passes them in; the lock's own age against a directory's mtime is the one named exception. `test/layers.test.ts` holds this, that the core does no I/O, and which modules each module may import. The long form, with every decision and the alternatives turned down, is `docs/architecture.md`.
 
 ## Glossary
 
@@ -42,7 +42,8 @@ I/O takes the folder, the moment and the tool as arguments. Only `src/cli.ts` re
 - **key**: the sha256 of a request's canonical form, computed by the client.
 - **client**: a program that spends through well.
 - **secret**: a Keychain item named `<service>/<account>`, read only by well and handed only to the call that needs it.
-- **charge file**: the file `WELL_CHARGE` names, where a child of `well run` writes what it was charged, or `not-sent` or `refused`.
+- **unpriced**: a settle of a call that was charged at a price nobody can tell. Its amount repeats the reservation's estimate, never a guess of 0, and every total says how many it holds.
+- **charge file**: the file `WELL_CHARGE` names, where a child of `well run` writes what it was charged, or `unpriced`, `not-sent` or `refused`.
 - **breach**: a month whose settled spend passed the highest cap its reserve lines carry, or today's cap for a month written before reserves carried one. `well breaches` counts them; it is the bed's metric and must stay zero.
 - **vector**: the umbrella's sequence of events with the decision each must get; the rule's home.
 
@@ -54,8 +55,9 @@ I/O takes the folder, the moment and the tool as arguments. Only `src/cli.ts` re
 4. No budget, no spend. A client that finds no budget for what it would spend refuses.
 5. Nothing is rewritten. A mistake is corrected by a later event, never by editing a line.
 6. The vector is the rule. `src/ledger/rule.ts` and every client pass it, and a change to the rule is a change to the vector in the umbrella first.
-7. One writer at a time, through a directory lock; a lock older than a minute belongs to a dead writer and may be removed, by one waiter at a time, holding a second lock and checking the lock's age again under it.
-8. No secret is printed, logged, written to a file or passed on a command line.
+7. Only the tool that reserved a call settles or releases it, except a person's `reconciled`.
+8. One writer at a time on a budget, through a directory lock, and an event's moment is read under it; a lock older than a minute belongs to a dead writer and may be removed, by one waiter at a time, holding a second lock and checking the lock's age again under it.
+9. No secret is printed, logged, written to a file or passed on a command line.
 
 ## Hard limits
 
