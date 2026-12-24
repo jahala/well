@@ -15,7 +15,7 @@ The core is pure: it decides, and never touches a file.
 - `src/ledger/budgets.ts`: the exact shape of the owner's budgets file, and the three limits a budget sets.
 - `src/ledger/rule.ts`: `addLines()`, what lines add up to; `decide()`, whether one more event is allowed; `judgeMonth()`, whether a month breached.
 
-The rest of `src/ledger/` is the files. A client in TypeScript copies the whole folder.
+The rest of `src/ledger/` is the files.
 
 - `src/ledger/lock.ts`: `underLock()`, the directory lock.
 - `src/ledger/files.ts`: where everything in the folder is, reading the budgets, and appending a line.
@@ -122,11 +122,19 @@ Turned down: an index of every line, which grows with the ledger; and snapshots 
 
 Why: a writer that dies mid-append leaves its last line half written, and on 2026-11-04 one such line halted every tool's spending, because every reader failed on it. That writer never returned an answer, so its caller never sent the call, and the line holds no event. Readers skip any line that is not a whole event and count it: one that is not JSON, names no known event, or holds no amount, key or moment that can be read. An amount that is not a number once made every sum compare as within the cap, so a single malformed settle from another client opened the budget. `well status` shows `torn_lines` when there is one, so a person can look. The next writer starts its event on a fresh line, so it is never glued to the fragment, which is left as it was (invariant 5). The seat log follows the same rule.
 
-### The rule is apart from the files, and a client copies a folder
+### The rule is apart from the files
 
-Why: the rule, the owner's file, the lock, the running totals and the operations were one file of 600 lines, so that a client could copy one file. Nothing could hold that the rule was pure, and the sums were written twice, once for a month and once for the running totals. Now each is a module, a test holds that the core imports nothing that reads or writes, and `addLines()` is the one place lines are summed. A client copies the folder `src/ledger/` and pins it as it pinned the file.
+Why: the rule, the owner's file, the lock, the running totals and the operations were one file of 600 lines, so that a client could copy one file. Nothing could hold that the rule was pure, and the sums were written twice, once for a month and once for the running totals. Now each is a module, a test holds that the core imports nothing that reads or writes, and `addLines()` is the one place lines are summed.
 
 Turned down: one file built from the modules for clients to copy. It would be a build step, and a generated file that someone would edit.
+
+### Clients call the command, and none copies the ledger
+
+Why: on 2026-12-24 three clients carried a pinned copy, and all three had fallen behind. pollen's and graft's accepted a settle with no amount, which opened the cap. The judge runner's was from before pacing, so the owner's day and week limits did not hold for it, and nothing said so. A pin proves that a copy is unchanged, never that it is current. The command is one version for everyone, and a change to the lock or the state file needs only one program to move.
+
+The cost was the reason to doubt it, so it was measured on a copy of the judge ledger: one reserve took 150 ms of processor time through the command, of which 30 ms is Node starting, against 199 ms in the judge runner's own copy, which reread the month each time. On a heavily loaded Mac both took about four seconds on the clock.
+
+Turned down: a check that fails when a copy's pin is old. It would need every client to look at this repository, and it would find the fault only after a release.
 
 ### A refusal says what would fit
 
@@ -158,7 +166,7 @@ Turned down: a build step that compiles to JavaScript for a copied install. Clie
 
 ### TypeScript run directly by Node
 
-Why: the garden's other new tools (glean, mull) are TypeScript run by Node with no build step and tested with `node:test`. The judge runner, pollen and graft import copies of the ledger, each pinned to the version it was taken from, which Node runs directly, so a client needs no build either.
+Why: the garden's other new tools (glean, mull) are TypeScript run by Node with no build step and tested with `node:test`. The command runs from a clone with no build either.
 
 Turned down: plain JavaScript, which a client on an older Node could run, at the price of an untyped core; every client on the owner's machine runs Node 24 or later.
 

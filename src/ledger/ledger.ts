@@ -1,7 +1,7 @@
 // The shared spending ledger: one door for every paid call on a budget. The contract is
-// jahala/plotplot:contracts/ledger.md. This file holds what a client calls; the rule it applies is
-// src/ledger/rule.ts. A client in TypeScript copies this whole folder. The folder, the moment and the
-// tool are arguments, and a fault in the files throws, while a refusal is a value.
+// jahala/plotplot:contracts/ledger.md. This file holds what the command calls; the rule it applies is
+// src/ledger/rule.ts. Clients call the `well` command and never copy this folder. The folder, the
+// moment and the tool are arguments, and a fault in the files throws, while a refusal is a value.
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { limitsOf } from "./budgets.ts";

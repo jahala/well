@@ -2,7 +2,7 @@
 
 well is one door for every call that costs money or needs a key. A program reserves its estimate before it sends, and well refuses when everything spent and held would pass the budget. After the call the program settles what it was charged, and a call that may have been charged is never sent again blind.
 
-It is a command and a TypeScript library over plain files. It runs no server and makes no network calls.
+It is a command over plain files. It runs no server and makes no network calls.
 
 ```
 $ key=$(printf '%s' '{"model":"judge-1","question":"Is this the same request?"}' | shasum -a 256 | cut -d' ' -f1)
@@ -33,7 +33,7 @@ well puts every spender of a budget on one ledger. One program's call in flight 
 - It doesn't make the paid call. The calling program does, and well only allows or refuses.
 - It doesn't decide what to spend on, or approve large spends.
 - It doesn't store answers. Each program keeps its own recorded responses.
-- It doesn't run as a server or a proxy. It is a command and a library over files on one machine.
+- It doesn't run as a server or a proxy. It is a command over files on one machine.
 
 ## Install
 
@@ -105,20 +105,19 @@ This is a convention between cooperating programs, not a lock: any program runni
 
 Each time a session's reading changes, it adds a line to `~/.local/share/well/seats/claude/<date>.jsonl`, and the session shows `5h 16% (resets 23:30) · 7d 14%`. well does not limit anything by these readings yet.
 
-## Use the library
+## Spend from a program
 
-A TypeScript client may carry the folder `src/ledger/` and call it around each paid call:
+A program in any language calls the command around each paid call, and sends only on exit 0:
 
-```ts
-import { appendEvent } from "./ledger/ledger.ts";
-
-const held = appendEvent({ dir, budget: "judge", tool: "my-tool", event: "reserve", key, usd: estimate, at: new Date().toISOString() });
-if (!held.ok) throw new Error(`refused: ${held.reason}`);
-// make the call, then
-appendEvent({ dir, budget: "judge", tool: "my-tool", event: "settle", key, usd: charged, at: new Date().toISOString() });
+```sh
+well reserve --budget judge --tool my-tool --key "$key" --usd 0.02
+# make the call, then
+well settle --budget judge --tool my-tool --key "$key" --usd 0.018
 ```
 
-The rule lives in a shared test vector, copied here as `test/fixtures/ledger-vector.json`. A client in another language passes the same vector.
+Do not copy `src/ledger/` into a client. A copy falls behind: one old copy applied no day or week limit at all. The command takes about 150 ms of processor time per step, less than that copy did.
+
+The rule lives in a shared test vector, copied here as `test/fixtures/ledger-vector.json`.
 
 ## Develop
 

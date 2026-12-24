@@ -514,7 +514,7 @@ window.tendMap = {
             "src/"
           ],
           "state": "pass",
-          "stamp": "dc34c23839b480",
+          "stamp": "dc34c2329e8dde",
           "principal": "cli"
         }
       ],
@@ -543,7 +543,8 @@ window.tendMap = {
         "2026-12-24 the state was saved again after each event was written, so a failure there told the caller its reserve had failed while it stood. It is saved once, before; status no longer writes it at all",
         "2026-12-24 a review of the fix found a way around it: a copy of well from before 0.9.0 could fold the bad settle and save the sum as null, which read as nothing spent. A state with any number that cannot be counted is now rebuilt; copies already folding unknown events are only cured by updating them",
         "2026-12-24 split into modules with the sums in one place. On a copy of the real ledger 97 answers matched the old code's, old and new copies took turns on one folder without a rebuild, and breaches read it in 3.2 s instead of 5.6 s",
-        "2026-12-24 open: the lock is one per month file, so at midnight on the first a writer for each month can decide at once. The lock's name is the umbrella's contract, so the change starts there"
+        "2026-12-24 open: the lock is one per month file, so at midnight on the first a writer for each month can decide at once. The lock's name is the umbrella's contract, so the change starts there",
+        "2026-12-24 every page that told clients to copy src/ledger/ now says to call the command: all three copies found had fallen behind, and one step through the command costs less processor time (150 ms) than the judge runner's copy (199 ms)"
       ],
       "releases": null,
       "release": null,
@@ -721,7 +722,7 @@ window.tendMap = {
         },
         {
           "heading": "How well works",
-          "text": "The [ledger](ledger.tend.html) is the first part: one append-only file per budget per month, a directory as the lock, and a rule written once as a test vector in the umbrella that every client passes. The [command](command.tend.html) is the second, so a client in any language calls well instead of carrying the library. [Keys](keys.tend.html) are the third, so well is the one door a cooperating client asks for a secret. [Seats](seats.tend.html), planned, would budget the shared agent window the way the ledger budgets money.\n\nwell is a library and a command over files, never a proxy or a server.",
+          "text": "The [ledger](ledger.tend.html) is the first part: one append-only file per budget per month, a directory as the lock, and a rule written once as a test vector in the umbrella that every client passes. The [command](command.tend.html) is the second, so a client in any language calls well instead of carrying the library. [Keys](keys.tend.html) are the third, so well is the one door a cooperating client asks for a secret. [Seats](seats.tend.html), planned, would budget the shared agent window the way the ledger budgets money.\n\nwell is a command over files, never a proxy or a server.",
           "blocks": []
         },
         {
@@ -775,7 +776,7 @@ window.tendMap = {
             "docs/engineering.md"
           ],
           "state": "pass",
-          "stamp": "f0477437c5c731",
+          "stamp": "f047743c5741cd",
           "principal": "cli"
         },
         {
