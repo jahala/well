@@ -40,7 +40,7 @@
   "flagged": [
     {
       "what": "install.git.rev",
-      "why": "names the release commit for 0.9.0, kept in master's history by a merge commit. Every landing after it leaves the pin behind until the next release; test/manifest.test.ts holds that the pin is in this history and carries the command."
+      "why": "names the release commit for 0.10.0, kept in master's history by a merge commit. Every landing after it leaves the pin behind until the next release; test/manifest.test.ts holds that the pin is in this history and carries the command."
     },
     {
       "what": "install.git",
