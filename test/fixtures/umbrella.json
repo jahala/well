@@ -1,0 +1,22 @@
+{
+  "repository": "jahala/plotplot",
+  "commit": "66fde83104caed23c17fa10777e05c4f3b211a19",
+  "files": {
+    "ledger-vector.json": {
+      "path": "contracts/fixtures/ledger/vector.json",
+      "sha256": "0da0cccda5c3ff1cdd031825041127c5b29c51c88ec16ec29716b821115fa123"
+    },
+    "ledger-lock.json": {
+      "path": "contracts/fixtures/ledger/lock.json",
+      "sha256": "caeae7e7ecf453a8c8f12a5fdf75988a3e40aedf103ed4bb37487229b5f5a1bc"
+    },
+    "ledger.schema.json": {
+      "path": "contracts/ledger.schema.json",
+      "sha256": "19f5d5394f52d8dd6c4c08e7820d6ce3ce5282a06b1b82036748e433da162f0c"
+    },
+    "manifest.schema.json": {
+      "path": "contracts/manifest.schema.json",
+      "sha256": "9e0ae76508b320ce00a14b7f223e003115e02e5a6db908979cce60172c390fbb"
+    }
+  }
+}

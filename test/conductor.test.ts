@@ -2,7 +2,7 @@
 // sessions. Each check builds a database in Conductor's shape under WELL_TMP and reads it through
 // the adapter: only the session, the time and the window fields come out, the file is never
 // written, and a change to Conductor's schema is a named failure, never a silent empty read.
-import { scratchRoot as scratch } from "./scratch.ts";
+import { scratchRoot as scratch } from "./support/scratch.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

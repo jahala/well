@@ -1,10 +1,9 @@
 // garden.json declares well a bed of the garden: valid against the umbrella's manifest schema,
-// copied whole as test/fixtures/manifest.schema.json with its pin, and every claim it makes is
+// copied whole as test/fixtures/manifest.schema.json, and every claim it makes is
 // true of this tree: the command it names runs, its metric runs, and its install pin carries both.
-import { scratchRoot as scratch } from "./scratch.ts";
+import { scratchRoot as scratch } from "./support/scratch.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -23,12 +22,6 @@ const manifest = JSON.parse(read("garden.json")) as {
   metric: string;
 };
 const pkg = JSON.parse(read("package.json")) as { name: string; version: string; bin?: Record<string, string> };
-
-test("the manifest schema matches its pin", () => {
-  const pin = readFileSync(path.join(fixtures, "manifest.schema.pin"), "utf8");
-  const sha = createHash("sha256").update(readFileSync(path.join(fixtures, "manifest.schema.json"))).digest("hex");
-  assert.ok(pin.includes(sha), "manifest.schema.json differs from the sha256 in manifest.schema.pin");
-});
 
 test("garden.json is a bed's manifest, valid against the umbrella's schema", () => {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -61,9 +54,10 @@ test("the install pin names a commit in this history that carries the command", 
   const { url, rev } = manifest.install.git;
   assert.equal(url, "https://github.com/jahala/well.git");
   assert.equal(git("merge-base", "--is-ancestor", rev, "HEAD").status, 0, `${rev} is an ancestor of HEAD`);
-  for (const file of ["src/cli.ts", "src/ledger.ts", "package.json"]) {
+  for (const file of ["src/cli.ts", "package.json"]) {
     assert.equal(git("cat-file", "-e", `${rev}:${file}`).status, 0, `${rev} carries ${file}`);
   }
-  const pinned = JSON.parse(git("show", `${rev}:package.json`).stdout) as { bin?: Record<string, string> };
+  const pinned = JSON.parse(git("show", `${rev}:package.json`).stdout) as { version: string; bin?: Record<string, string> };
+  assert.equal(pinned.version, manifest.version, `${rev} is the release the manifest names`);
   assert.equal(pinned.bin?.[manifest.faces.cli], "src/cli.ts", `${rev} installs the command`);
 });

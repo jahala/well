@@ -32,9 +32,9 @@ test("every path the documents cite resolves in the tree", () => {
 
 test("a cited path is a backticked repository path, never another repository's", () => {
   const text = [
-    "Read `AGENTS.md`, then `docs/tend2/well.tend2.html` and `src/`.",
+    "Read `AGENTS.md`, then `docs/tend/well.tend.html` and `src/`.",
     "Not paths: `trash`, `node:test`, `## Tried`, `kind: [\"repository\"]`,",
     "`jahala/plotplot:docs/ideas/well.md`, `docs/<name>.md`, `.ts`.",
   ].join("\n");
-  assert.deepEqual(citedPaths(text), ["AGENTS.md", "docs/tend2/well.tend2.html", "src/"]);
+  assert.deepEqual(citedPaths(text), ["AGENTS.md", "docs/tend/well.tend.html", "src/"]);
 });

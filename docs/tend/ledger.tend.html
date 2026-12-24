@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ledger · well</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# Reserve before the call, settle after, never resend blind
+**Goal.** Every reserve, settle and release is decided by the umbrella's vector under one shared lock, so the owner's cap holds across programs and no call that may have been charged is sent again.
+
+## Why it exists
+Clients in several runtimes spend on one budget. The rule is written once, as a vector each of them passes, and the lock is a directory any runtime can make. Only a person's word clears a call that may have been charged.
+
+## Tests
+- [x] (code) every step of the vector gets the decision the vector names, and a line is written exactly when the step is allowed · test/ledger.test.ts @a80f7095afdced · by cli
+- [x] (code) every file copied from the umbrella matches its pinned sum, and CI compares it with the original byte for byte · test/umbrella.test.ts · reads: test/fixtures/ @a0526df9aee192 · by cli
+- [x] (code) with no budget, nothing is written and the event is refused · test/ledger.test.ts @cecbe0e5afdced · by cli
+- [x] (code) an open reservation from the month before still blocks the same key · test/ledger.test.ts @1d6ea5b5afdced · by cli
+- [x] (code) a stale lock is removed, and a live one makes the writer wait and then give up without taking it · test/ledger.test.ts @3a430235afdced · by cli
+
+- [x] (code) every across-months case of the vector and every lock case from the umbrella gets the outcome it names: a reservation stays open however old, and a stale lock is broken only under the breaker · test/ledger.test.ts · reads: test/fixtures/ @9a1e2b87e2767a · by cli
+- [x] (code) the running totals equal sums counted straight from the lines after every event of a random history, with writers that never touch them, torn lines, a lost state file and a line written to an older month, and a decision's cost stays flat from a thousand lines to two hundred thousand · test/totals.test.ts @213f15a8caa11d · by cli
+- [x] (code) every pacing case of the vector gets the decision it names, and a budget's own day and week limits win over those derived from its cap · test/ledger.test.ts · reads: test/fixtures/ @af7dc6e7e2767a · by cli
+- [x] (code) many writers meeting at a stale lock at the same instant never pass the cap, every allowed reserve is written, and none crashes after writing · test/lock.test.ts @88968de4e26b27 · by cli
+- [x] (human) cape-town decides whether a reserve line carries the cap it was decided under, as a change to the umbrella's vector, so a breach is judged against the cap in force that month (proposal in Tried, 2026-10-26) @322289b1ede316 · by human:cape-town
+- [x] (code) an allowed reserve writes the cap it was decided under, and every month of the vector's breaches is judged as the vector names, from real files · test/ledger.test.ts @09cbb445afdced · by cli
+- [x] (code) a line that is not a whole event, such as a settle with no amount, is skipped and counted, and never opens the cap or frees an open request · test/ledger.test.ts @288adc75afdced · by cli
+- [x] (code) a reserve refused on a limit says how much fits under the month, the week and the day together, and when its window frees · test/ledger.test.ts @01c30445afdced · by cli
+- [x] (code) no read writes anything, and a state that cannot be saved stops the event before it is written · test/ledger.test.ts @93868fc5afdced · by cli
+- [x] (code) a month of 150,000 calls and totals rebuilt from 150,000 busy minutes are read whole · test/ledger-size.test.ts @bcb04ed4b2df87 · by cli
+- [x] (code) the owner's budgets file is read strictly, and one that names another format says which of the two to update · test/budgets.test.ts @ace0ac28ffd9c2 · by cli
+- [x] (code) the core imports nothing that reads or writes, and each module imports only the modules it may · test/layers.test.ts · reads: src/ @dc34c23839b480 · by cli
+
+## For
+- #the-owner
+
+## Tried
+- 2026-10-26 cultivate drafted the contract and the vector (jahala/cultivate PR 5); the umbrella landed them (jahala/plotplot PR 159); the owner's judge runner gained the ledger, all 14 steps passing, and the vector caught a cap check made strict at step 13
+- 2026-10-27 moved here as TypeScript; the judge runner carries a byte-identical copy
+- 2026-10-26 open, not built: `well breaches` judges every month against today's cap, because the ledger records no past caps. Proposal: every reserve line carries `cap_usd`, the cap it was decided under, and a month breaches when its settled spend passes the highest cap its reserves carry. Old lines without it are judged against today's cap and named as such. This is a vector change, so it starts in the umbrella; cape-town decides whether to take it
+- 2026-10-27 cape-town accepted the proposal; the umbrella landed it as drafted here (jahala/plotplot PR 170, a12dad3), and the vector is pinned at that commit. src/ledger.ts writes `cap_usd` on every allowed reserve and judges each month by the highest cap its reserves carry; stopping the write made three checks fail
+- 2026-10-27 budgets.json is read strictly: a period other than month, a cap that is not a number of dollars, or an unknown field exits 3 and names the fault, where before a year's budget was enforced per month and a mistyped cap read as a missing budget
+- 2026-10-27 the stale-lock race fixed: many writers meeting at a stale lock passed the cap in 5 of 20 synchronised trials, because a waiter could remove the fresh lock another had just taken. A stale lock is now broken by one waiter at a time under a second lock; 60 trials never passed the cap. The other clients still break stale locks the old way until the umbrella's contract adds the breaker
+- 2026-10-27 amounts checked once: a settle of 1 followed by 400 zeros was written as null and counted as nothing spent, and an amount under a millionth held nothing. The command, the charge file and the library now refuse an amount that is not a plain decimal of at most six places from 0 to 1,000,000; allowing a seventh place made two checks fail
+- 2026-10-27 `--at` removed from reserve, settle and release, on cape-town's decision: with it a caller could spend in an empty month or resend a key open in the real one. The command tests now write history through the library and act in the present
+- 2026-11-04 the vector pinned at b22982d, with the umbrella's lock cases: a reservation now stays open however old, read from every month up to this one, and every lock case holds. Reading only the month before made the across-months check fail again; pacing comes next
+- 2026-11-04 a torn last line no longer halts spending (found by cultivate in production): readers skip and count a line that is not a whole event, status shows torn_lines, and the next event starts a fresh line. Gluing the next event to the fragment made the check fail; the seat log got the same fix
+- 2026-11-04 a decision folds in only what is new: running totals in state.json. On a copy of the real 180,000-line ledger the first decision built the state in 135 ms and each after it took 2 to 3 ms. Folding an older month out of order, or skipping a trailing partial line, each made a check fail
+- 2026-11-04 pacing built: day and week limits inside the month, windows counted by the minute, `well status` shows the day and week. Building it found a fault in the umbrella vector b22982d, mine: under the full rule, the steps' week of 1.00 binds once step 15 raises the cap to 1.50, and the across-months cases get the derived $0.10 day. The correction, with the minute rule and two boundary cases, landed in the umbrella as 9bf3e32, byte for byte; well pins it and passes it whole, and removing the day check made the pacing checks fail
+- 2026-12-24 one malformed settle from another client opened the cap: its missing amount made every sum compare as within the limit, so $900 fitted a $1 cap. An event of no known kind freed an open request. Both are now torn lines, skipped and counted. The owner's real ledger held none
+- 2026-12-24 two crashes at real size, both from spreading a list into Math.max: `well breaches` failed past about 125,000 calls in one month, and a rebuild of the totals failed past as many busy minutes, which would have refused every call
+- 2026-12-24 the state was saved again after each event was written, so a failure there told the caller its reserve had failed while it stood. It is saved once, before; status no longer writes it at all
+- 2026-12-24 a review of the fix found a way around it: a copy of well from before 0.9.0 could fold the bad settle and save the sum as null, which read as nothing spent. A state with any number that cannot be counted is now rebuilt; copies already folding unknown events are only cured by updating them
+- 2026-12-24 split into modules with the sums in one place. On a copy of the real ledger 97 answers matched the old code's, old and new copies took turns on one folder without a rebuild, and breaches read it in 3.2 s instead of 5.6 s
+- 2026-12-24 open: the lock is one per month file, so at midnight on the first a writer for each month can decide at once. The lock's name is the umbrella's contract, so the change starts there
+</script>
+<script src="loop.js"></script>
