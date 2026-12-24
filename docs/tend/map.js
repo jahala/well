@@ -30,7 +30,7 @@ window.tendMap = {
           "evidence": "test/command-vector.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "c035a78923a46b",
+          "stamp": "c035a782515452",
           "principal": "cli"
         },
         {
@@ -41,7 +41,7 @@ window.tendMap = {
           "evidence": "test/command.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "5513e71bab7694",
+          "stamp": "5513e71a8ed6f1",
           "principal": "cli"
         },
         {
@@ -52,7 +52,7 @@ window.tendMap = {
           "evidence": "test/command.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "ad6e903bab7694",
+          "stamp": "ad6e903a8ed6f1",
           "principal": "cli"
         },
         {
@@ -63,7 +63,7 @@ window.tendMap = {
           "evidence": "test/command.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "ef5eaa2bab7694",
+          "stamp": "ef5eaa2a8ed6f1",
           "principal": "cli"
         },
         {
@@ -77,8 +77,8 @@ window.tendMap = {
             "package.json",
             "test/fixtures/"
           ],
-          "state": "pass",
-          "stamp": "e3d448635ac423",
+          "state": "claimed",
+          "stamp": "e3d4486a261163",
           "principal": "cli"
         },
         {
@@ -89,7 +89,7 @@ window.tendMap = {
           "evidence": "test/arguments.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "bc84780fbc4f16",
+          "stamp": "bc847803127382",
           "principal": "cli"
         },
         {
@@ -100,7 +100,7 @@ window.tendMap = {
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "1b4384e5afdced",
+          "stamp": "1b4384e1eb4ffc",
           "principal": "cli"
         },
         {
@@ -113,7 +113,7 @@ window.tendMap = {
             "test/fixtures/"
           ],
           "state": "pass",
-          "stamp": "ac516e7b601881",
+          "stamp": "ac516e7875f75d",
           "principal": "cli"
         }
       ],
@@ -134,13 +134,13 @@ window.tendMap = {
       ],
       "releases": null,
       "release": null,
-      "state": "done",
+      "state": "open",
       "proof": {
         "from": [
           "command"
         ],
-        "pass": 8,
-        "claimed": 0,
+        "pass": 7,
+        "claimed": 1,
         "fail": 0,
         "human": 0,
         "open": 0
@@ -186,7 +186,7 @@ window.tendMap = {
           "evidence": "test/run.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "6a1be42924472f",
+          "stamp": "6a1be428386190",
           "principal": "cli"
         },
         {
@@ -197,7 +197,7 @@ window.tendMap = {
           "evidence": "test/run.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "08145a0924472f",
+          "stamp": "08145a08386190",
           "principal": "cli"
         },
         {
@@ -208,7 +208,7 @@ window.tendMap = {
           "evidence": "test/run.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "87cd013924472f",
+          "stamp": "87cd0138386190",
           "principal": "cli"
         },
         {
@@ -219,7 +219,7 @@ window.tendMap = {
           "evidence": "test/run.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "77bb2e9924472f",
+          "stamp": "77bb2e98386190",
           "principal": "cli"
         },
         {
@@ -230,7 +230,7 @@ window.tendMap = {
           "evidence": "test/arguments.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "65a812efbc4f16",
+          "stamp": "65a812e3127382",
           "principal": "cli"
         },
         {
@@ -252,7 +252,7 @@ window.tendMap = {
           "evidence": "test/run.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "3deaf8e924472f",
+          "stamp": "3deaf8e8386190",
           "principal": "cli"
         },
         {
@@ -263,7 +263,7 @@ window.tendMap = {
           "evidence": "test/run.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "2b4cbef924472f",
+          "stamp": "2b4cbef8386190",
           "principal": "cli"
         }
       ],
@@ -330,7 +330,7 @@ window.tendMap = {
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "a80f7095afdced",
+          "stamp": "a80f7091eb4ffc",
           "principal": "cli"
         },
         {
@@ -343,7 +343,7 @@ window.tendMap = {
             "test/fixtures/"
           ],
           "state": "pass",
-          "stamp": "a0526df9aee192",
+          "stamp": "a0526df87935f5",
           "principal": "cli"
         },
         {
@@ -354,7 +354,7 @@ window.tendMap = {
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "cecbe0e5afdced",
+          "stamp": "cecbe0e1eb4ffc",
           "principal": "cli"
         },
         {
@@ -365,7 +365,7 @@ window.tendMap = {
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "1d6ea5b5afdced",
+          "stamp": "1d6ea5b1eb4ffc",
           "principal": "cli"
         },
         {
@@ -376,7 +376,7 @@ window.tendMap = {
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "3a430235afdced",
+          "stamp": "3a430231eb4ffc",
           "principal": "cli"
         },
         {
@@ -389,7 +389,7 @@ window.tendMap = {
             "test/fixtures/"
           ],
           "state": "pass",
-          "stamp": "9a1e2b87e2767a",
+          "stamp": "9a1e2b8763f585",
           "principal": "cli"
         },
         {
@@ -400,7 +400,7 @@ window.tendMap = {
           "evidence": "test/totals.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "213f15a8caa11d",
+          "stamp": "213f15a01ade7a",
           "principal": "cli"
         },
         {
@@ -413,22 +413,48 @@ window.tendMap = {
             "test/fixtures/"
           ],
           "state": "pass",
-          "stamp": "af7dc6e7e2767a",
+          "stamp": "af7dc6e763f585",
           "principal": "cli"
         },
         {
           "id": "c9",
+          "claim": "every unpriced case of the vector gets the decision it names, and every total says how many of its calls nobody could price",
+          "method": "code",
+          "who": null,
+          "evidence": "test/ledger.test.ts",
+          "reads": [
+            "test/fixtures/"
+          ],
+          "state": "pass",
+          "stamp": "1576bec763f585",
+          "principal": "cli"
+        },
+        {
+          "id": "c10",
+          "claim": "one lock guards every month, and an event's moment is read under it, so a writer that waited counts what was charged meanwhile",
+          "method": "code",
+          "who": null,
+          "evidence": "test/ledger.test.ts",
+          "reads": [
+            "test/fixtures/"
+          ],
+          "state": "pass",
+          "stamp": "bd863e8763f585",
+          "principal": "cli"
+        },
+        {
+          "id": "c11",
           "claim": "many writers meeting at a stale lock at the same instant never pass the cap, every allowed reserve is written, and none crashes after writing",
           "method": "code",
           "who": null,
           "evidence": "test/lock.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "88968de4e26b27",
+          "stamp": "88968deee5edb2",
           "principal": "cli"
         },
         {
-          "id": "c10",
+          "id": "c12",
           "claim": "cape-town decides whether a reserve line carries the cap it was decided under, as a change to the umbrella's vector, so a breach is judged against the cap in force that month (proposal in Tried, 2026-10-26)",
           "method": "human",
           "who": null,
@@ -439,62 +465,62 @@ window.tendMap = {
           "principal": "human:cape-town"
         },
         {
-          "id": "c11",
+          "id": "c13",
           "claim": "an allowed reserve writes the cap it was decided under, and every month of the vector's breaches is judged as the vector names, from real files",
           "method": "code",
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "09cbb445afdced",
+          "stamp": "09cbb441eb4ffc",
           "principal": "cli"
         },
         {
-          "id": "c12",
+          "id": "c14",
           "claim": "a line that is not a whole event, such as a settle with no amount, is skipped and counted, and never opens the cap or frees an open request",
           "method": "code",
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "288adc75afdced",
+          "stamp": "288adc71eb4ffc",
           "principal": "cli"
         },
         {
-          "id": "c13",
+          "id": "c15",
           "claim": "a reserve refused on a limit says how much fits under the month, the week and the day together, and when its window frees",
           "method": "code",
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "01c30445afdced",
+          "stamp": "01c30441eb4ffc",
           "principal": "cli"
         },
         {
-          "id": "c14",
+          "id": "c16",
           "claim": "no read writes anything, and a state that cannot be saved stops the event before it is written",
           "method": "code",
           "who": null,
           "evidence": "test/ledger.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "93868fc5afdced",
+          "stamp": "93868fc1eb4ffc",
           "principal": "cli"
         },
         {
-          "id": "c15",
+          "id": "c17",
           "claim": "a month of 150,000 calls and totals rebuilt from 150,000 busy minutes are read whole",
           "method": "code",
           "who": null,
           "evidence": "test/ledger-size.test.ts",
           "reads": [],
           "state": "pass",
-          "stamp": "bcb04ed4b2df87",
+          "stamp": "bcb04edc4dbc48",
           "principal": "cli"
         },
         {
-          "id": "c16",
+          "id": "c18",
           "claim": "the owner's budgets file is read strictly, and one that names another format says which of the two to update",
           "method": "code",
           "who": null,
@@ -505,7 +531,7 @@ window.tendMap = {
           "principal": "cli"
         },
         {
-          "id": "c17",
+          "id": "c19",
           "claim": "the core imports nothing that reads or writes, and each module imports only the modules it may",
           "method": "code",
           "who": null,
@@ -514,7 +540,7 @@ window.tendMap = {
             "src/"
           ],
           "state": "pass",
-          "stamp": "dc34c2329e8dde",
+          "stamp": "dc34c230e85bf9",
           "principal": "cli"
         }
       ],
@@ -544,7 +570,8 @@ window.tendMap = {
         "2026-12-24 a review of the fix found a way around it: a copy of well from before 0.9.0 could fold the bad settle and save the sum as null, which read as nothing spent. A state with any number that cannot be counted is now rebuilt; copies already folding unknown events are only cured by updating them",
         "2026-12-24 split into modules with the sums in one place. On a copy of the real ledger 97 answers matched the old code's, old and new copies took turns on one folder without a rebuild, and breaches read it in 3.2 s instead of 5.6 s",
         "2026-12-24 open: the lock is one per month file, so at midnight on the first a writer for each month can decide at once. The lock's name is the umbrella's contract, so the change starts there",
-        "2026-12-24 every page that told clients to copy src/ledger/ now says to call the command: all three copies found had fallen behind, and one step through the command costs less processor time (150 ms) than the judge runner's copy (199 ms)"
+        "2026-12-24 every page that told clients to copy src/ledger/ now says to call the command: all three copies found had fallen behind, and one step through the command costs less processor time (150 ms) than the judge runner's copy (199 ms)",
+        "2026-12-24 the umbrella's contract (jahala/plotplot PRs 312 and 313) taken whole: one lock per budget, the moment read under it, only the reserving tool closes, and a call nobody can price settles at its estimate. The state file is version 4, so it goes live only once no client carries a copy"
       ],
       "releases": null,
       "release": null,
@@ -553,7 +580,7 @@ window.tendMap = {
         "from": [
           "ledger"
         ],
-        "pass": 17,
+        "pass": 19,
         "claimed": 0,
         "fail": 0,
         "human": 0,
@@ -775,8 +802,8 @@ window.tendMap = {
             "docs/architecture.md",
             "docs/engineering.md"
           ],
-          "state": "pass",
-          "stamp": "f047743c5741cd",
+          "state": "claimed",
+          "stamp": "f0477438ba590b",
           "principal": "cli"
         },
         {
@@ -819,13 +846,13 @@ window.tendMap = {
       ],
       "releases": null,
       "release": null,
-      "state": "done",
+      "state": "open",
       "proof": {
         "from": [
           "well"
         ],
-        "pass": 4,
-        "claimed": 0,
+        "pass": 3,
+        "claimed": 1,
         "fail": 0,
         "human": 0,
         "open": 0

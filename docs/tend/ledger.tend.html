@@ -13,26 +13,26 @@
 Clients in several runtimes spend on one budget. The rule is written once, as a vector each of them passes, and the lock is a directory any runtime can make. Only a person's word clears a call that may have been charged.
 
 ## Tests
-- [x] (code) every step of the vector gets the decision the vector names, and a line is written exactly when the step is allowed · test/ledger.test.ts @a80f7095afdced · by cli
-- [x] (code) every file copied from the umbrella matches its pinned sum, and CI compares it with the original byte for byte · test/umbrella.test.ts · reads: test/fixtures/ @a0526df9aee192 · by cli
-- [x] (code) with no budget, nothing is written and the event is refused · test/ledger.test.ts @cecbe0e5afdced · by cli
-- [x] (code) an open reservation from the month before still blocks the same key · test/ledger.test.ts @1d6ea5b5afdced · by cli
-- [x] (code) a stale lock is removed, and a live one makes the writer wait and then give up without taking it · test/ledger.test.ts @3a430235afdced · by cli
+- [x] (code) every step of the vector gets the decision the vector names, and a line is written exactly when the step is allowed · test/ledger.test.ts @a80f7091eb4ffc · by cli
+- [x] (code) every file copied from the umbrella matches its pinned sum, and CI compares it with the original byte for byte · test/umbrella.test.ts · reads: test/fixtures/ @a0526df87935f5 · by cli
+- [x] (code) with no budget, nothing is written and the event is refused · test/ledger.test.ts @cecbe0e1eb4ffc · by cli
+- [x] (code) an open reservation from the month before still blocks the same key · test/ledger.test.ts @1d6ea5b1eb4ffc · by cli
+- [x] (code) a stale lock is removed, and a live one makes the writer wait and then give up without taking it · test/ledger.test.ts @3a430231eb4ffc · by cli
 
-- [x] (code) every across-months case of the vector and every lock case from the umbrella gets the outcome it names: a reservation stays open however old, and a stale lock is broken only under the breaker · test/ledger.test.ts · reads: test/fixtures/ @9a1e2b87e2767a · by cli
-- [x] (code) the running totals equal sums counted straight from the lines after every event of a random history, with writers that never touch them, torn lines, a lost state file and a line written to an older month, and a decision's cost stays flat from a thousand lines to two hundred thousand · test/totals.test.ts @213f15a8caa11d · by cli
-- [x] (code) every pacing case of the vector gets the decision it names, and a budget's own day and week limits win over those derived from its cap · test/ledger.test.ts · reads: test/fixtures/ @af7dc6e7e2767a · by cli
-- [ ] (code) every unpriced case of the vector gets the decision it names, and every total says how many of its calls nobody could price · test/ledger.test.ts · reads: test/fixtures/
-- [ ] (code) one lock guards every month, and an event's moment is read under it, so a writer that waited counts what was charged meanwhile · test/ledger.test.ts · reads: test/fixtures/
-- [x] (code) many writers meeting at a stale lock at the same instant never pass the cap, every allowed reserve is written, and none crashes after writing · test/lock.test.ts @88968de4e26b27 · by cli
+- [x] (code) every across-months case of the vector and every lock case from the umbrella gets the outcome it names: a reservation stays open however old, and a stale lock is broken only under the breaker · test/ledger.test.ts · reads: test/fixtures/ @9a1e2b8763f585 · by cli
+- [x] (code) the running totals equal sums counted straight from the lines after every event of a random history, with writers that never touch them, torn lines, a lost state file and a line written to an older month, and a decision's cost stays flat from a thousand lines to two hundred thousand · test/totals.test.ts @213f15a01ade7a · by cli
+- [x] (code) every pacing case of the vector gets the decision it names, and a budget's own day and week limits win over those derived from its cap · test/ledger.test.ts · reads: test/fixtures/ @af7dc6e763f585 · by cli
+- [x] (code) every unpriced case of the vector gets the decision it names, and every total says how many of its calls nobody could price · test/ledger.test.ts · reads: test/fixtures/ @1576bec763f585 · by cli
+- [x] (code) one lock guards every month, and an event's moment is read under it, so a writer that waited counts what was charged meanwhile · test/ledger.test.ts · reads: test/fixtures/ @bd863e8763f585 · by cli
+- [x] (code) many writers meeting at a stale lock at the same instant never pass the cap, every allowed reserve is written, and none crashes after writing · test/lock.test.ts @88968deee5edb2 · by cli
 - [x] (human) cape-town decides whether a reserve line carries the cap it was decided under, as a change to the umbrella's vector, so a breach is judged against the cap in force that month (proposal in Tried, 2026-10-26) @322289b1ede316 · by human:cape-town
-- [x] (code) an allowed reserve writes the cap it was decided under, and every month of the vector's breaches is judged as the vector names, from real files · test/ledger.test.ts @09cbb445afdced · by cli
-- [x] (code) a line that is not a whole event, such as a settle with no amount, is skipped and counted, and never opens the cap or frees an open request · test/ledger.test.ts @288adc75afdced · by cli
-- [x] (code) a reserve refused on a limit says how much fits under the month, the week and the day together, and when its window frees · test/ledger.test.ts @01c30445afdced · by cli
-- [x] (code) no read writes anything, and a state that cannot be saved stops the event before it is written · test/ledger.test.ts @93868fc5afdced · by cli
-- [x] (code) a month of 150,000 calls and totals rebuilt from 150,000 busy minutes are read whole · test/ledger-size.test.ts @bcb04ed4b2df87 · by cli
+- [x] (code) an allowed reserve writes the cap it was decided under, and every month of the vector's breaches is judged as the vector names, from real files · test/ledger.test.ts @09cbb441eb4ffc · by cli
+- [x] (code) a line that is not a whole event, such as a settle with no amount, is skipped and counted, and never opens the cap or frees an open request · test/ledger.test.ts @288adc71eb4ffc · by cli
+- [x] (code) a reserve refused on a limit says how much fits under the month, the week and the day together, and when its window frees · test/ledger.test.ts @01c30441eb4ffc · by cli
+- [x] (code) no read writes anything, and a state that cannot be saved stops the event before it is written · test/ledger.test.ts @93868fc1eb4ffc · by cli
+- [x] (code) a month of 150,000 calls and totals rebuilt from 150,000 busy minutes are read whole · test/ledger-size.test.ts @bcb04edc4dbc48 · by cli
 - [x] (code) the owner's budgets file is read strictly, and one that names another format says which of the two to update · test/budgets.test.ts @ace0ac28ffd9c2 · by cli
-- [x] (code) the core imports nothing that reads or writes, and each module imports only the modules it may · test/layers.test.ts · reads: src/ @dc34c2329e8dde · by cli
+- [x] (code) the core imports nothing that reads or writes, and each module imports only the modules it may · test/layers.test.ts · reads: src/ @dc34c230e85bf9 · by cli
 
 ## For
 - #the-owner
