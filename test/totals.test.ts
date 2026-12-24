@@ -90,6 +90,7 @@ test("a line written to an older month after a newer one still leaves the totals
 });
 
 test("a decision's cost stays flat from a thousand lines to two hundred thousand", (t) => {
+  // Processor time, not time on the clock: on a busy machine the clock also counts the waiting.
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
   const cost = (lines: number): number => {
     const dir = folder();
@@ -103,13 +104,14 @@ test("a decision's cost stays flat from a thousand lines to two hundred thousand
     appendEvent({ dir, budget: "judge", tool: "a", event: "reserve", key: "f".repeat(64), usd: 0.001, at: "2026-11-04T12:00:00.000Z" });
     const times: number[] = [];
     for (let i = 0; i < 15; i++) {
-      const started = performance.now();
+      const started = process.cpuUsage();
       appendEvent({ dir, budget: "judge", tool: "a", event: "reserve", key: `${i}`.padStart(64, "e"), usd: 0.001, at: "2026-11-04T12:00:01.000Z" });
-      times.push(performance.now() - started);
+      const used = process.cpuUsage(started);
+      times.push((used.user + used.system) / 1000);
     }
     return median(times);
   };
   const small = cost(1_000);
   const large = cost(200_000);
-  assert.ok(large < small * 5 + 2, `a decision took ${large.toFixed(1)} ms at 200,000 lines against ${small.toFixed(1)} ms at 1,000`);
+  assert.ok(large < small * 5 + 2, `a decision took ${large.toFixed(1)} ms of processor time at 200,000 lines against ${small.toFixed(1)} ms at 1,000`);
 });
