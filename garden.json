@@ -8,7 +8,7 @@
   "install": {
     "git": {
       "url": "https://github.com/jahala/well.git",
-      "rev": "e1287bc045b453c053be11bf97e7bb85097b7b7a"
+      "rev": "b37a840c915bef0124042f8d6d2b25a201e72626"
     }
   },
   "faces": {
