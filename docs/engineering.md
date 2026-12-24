@@ -63,4 +63,4 @@ well run --budget judge --tool my-tool --key "$key" --estimate 0.02 \
 # inside my-tool, after the call: echo 0.018 > "$WELL_CHARGE"
 ```
 
-A client that carries the rule itself instead: a client in TypeScript copies the folder `src/ledger/` byte for byte, with a pin naming this repository's commit, and passes the vector in its own tests. A client in another runtime implements `jahala/plotplot:contracts/ledger.md` and passes the vector; `jahala/cultivate:cultivate/ledger.py` is the example.
+A client that carries the rule itself instead: a client in TypeScript copies the folder `src/ledger/` byte for byte, with a pin naming this repository's commit, and passes the vector in its own tests. A client in another runtime implements `jahala/plotplot:contracts/ledger.md` and passes the vector. Calling the command is better in either case, because a copy falls behind.
