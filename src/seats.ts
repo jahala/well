@@ -1,4 +1,4 @@
-// Seat readings (docs/tend2/seats.tend2.html): what Claude Code's statusLine input says of the
+// Seat readings (docs/tend/seats.tend.html): what Claude Code's statusLine input says of the
 // account's usage windows, kept as a log. Each reading is the provider's own percent
 // of a window and its reset time; well never turns tokens into a percent.
 //
@@ -9,9 +9,10 @@
 //
 // Files, in the ledger folder (default ~/.local/share/well):
 //   seats/claude/<yyyy-mm-dd>.jsonl   one line each time a session's reading changes, kept
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { underLock } from "./ledger.ts";
+import { appendLine } from "./ledger/files.ts";
+import { underLock } from "./ledger/lock.ts";
 
 export interface Window {
   used_percent: number;
@@ -87,10 +88,10 @@ export function statusText(reading: Reading): string {
 }
 
 /** One seat log line as a reading, or none when a writer that died left it torn. Pure. */
-export function readingLine(line: string): Reading[] {
+function readingLine(line: string): Reading[] {
   try {
-    const parsed: unknown = JSON.parse(line);
-    return parsed !== null && typeof parsed === "object" && typeof (parsed as { session?: unknown }).session === "string" ? [parsed as Reading] : [];
+    const parsed = record(JSON.parse(line));
+    return typeof parsed?.session === "string" ? [parsed as unknown as Reading] : [];
   } catch {
     return [];
   }
@@ -107,11 +108,10 @@ export function noteReading(dir: string, reading: Reading, lockWaitMs = 200): "w
   const file = path.join(dir, "seats", reading.provider, `${reading.at.slice(0, 10)}.jsonl`);
   mkdirSync(path.dirname(file), { recursive: true });
   const outcome = underLock(file, lockWaitMs, () => {
-    const lines = existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
+    const lines = existsSync(file) ? readFileSync(file, "utf8").split("\n") : [];
     const last = lines.flatMap(readingLine).findLast((line) => line.session === reading.session);
     if (last && sameReading(last, reading)) return "unchanged" as const;
-    const torn = lines.length > 0 && !readFileSync(file, "utf8").endsWith("\n");
-    appendFileSync(file, `${torn ? "\n" : ""}${JSON.stringify(reading)}\n`);
+    appendLine(file, reading);
     return "written" as const;
   });
   return outcome ?? "locked";

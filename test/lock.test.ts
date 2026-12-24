@@ -2,14 +2,14 @@
 // its stale lock at the same instant. Only one may break it at a time, so the cap holds: never more
 // reservations than the cap allows, every allowed reserve written, and no writer crashing after it
 // wrote. Each child loads the library, then waits for a shared start instant so the writers meet.
-import { scratchRoot as scratch } from "./scratch.ts";
+import { scratchRoot as scratch } from "./support/scratch.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const ledger = path.join(import.meta.dirname, "..", "src", "ledger.ts");
+const ledger = path.join(import.meta.dirname, "..", "src", "ledger", "ledger.ts");
 const scratchRoot = scratch();
 const WRITERS = 12;
 const TRIALS = 20;

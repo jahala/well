@@ -1,7 +1,7 @@
 // well seat note: the command a Claude Code statusLine setting runs. It reads the statusLine JSON
 // on standard input, appends the window reading to a day's log when it changed, and prints a short
 // status line. It must never fail the session: every outcome prints one plain line and exits 0.
-import { scratchRoot as scratch } from "./scratch.ts";
+import { scratchRoot as scratch } from "./support/scratch.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

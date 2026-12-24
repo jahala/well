@@ -1,4 +1,4 @@
-// well run: one paid call with its secret (docs/tend2/keys.tend2.html). It reserves the estimate,
+// well run: one paid call with its secret (docs/tend/keys.tend.html). It reserves the estimate,
 // reads the secret only once the reservation is allowed, starts the child with the secret in one
 // environment variable, and closes the reservation by what the child reports.
 //
@@ -6,13 +6,18 @@
 // decimal, such as 0.018, to settle; `not-sent` or `refused` to release. Its standard output and
 // error are the caller's, and an exit code cannot carry dollars, so a file any language or shell
 // can write is the simplest channel that cannot mix with the child's own output. A child that
-// reports nothing leaves the reservation open, because the call may already have been charged.
+// reports nothing leaves the reservation open, because the call may already have been charged, unless
+// the budget is free: the owner set its cap to 0 and the call was estimated at 0, so nothing can have
+// been charged, and it settles at 0.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { constants } from "node:os";
 import path from "node:path";
-import { appendEvent, parseDollars, type Decision, type EventKind, type ReleaseWhy } from "./ledger.ts";
 import { readSecret, type Item, type Security } from "./keychain.ts";
+import { readBudget } from "./ledger/files.ts";
+import { appendEvent } from "./ledger/ledger.ts";
+import type { ReleaseWhy } from "./ledger/lines.ts";
+import { parseDollars } from "./ledger/money.ts";
 
 export const CHARGE_VARIABLE = "WELL_CHARGE";
 
@@ -46,47 +51,49 @@ export interface RunOutcome {
   report: Record<string, unknown>;
 }
 
-type Report = { event: "settle"; usd: number } | { event: "release"; why: ReleaseWhy } | { reason: "unreported" | "bad-charge" };
+type Closing = { event: "settle"; usd: number } | { event: "release"; why: ReleaseWhy };
+type Report = Closing | { reason: "unreported" | "bad-charge" };
 
 /** What the child wrote to its charge file. */
 function readReport(file: string): Report {
-  if (!existsSync(file)) return { reason: "unreported" };
-  const text = readFileSync(file, "utf8").trim();
+  const text = existsSync(file) ? readFileSync(file, "utf8").trim() : "";
   if (text === "") return { reason: "unreported" };
   if (text === "not-sent" || text === "refused") return { event: "release", why: text };
   const usd = parseDollars(text);
-  if (usd !== null) return { event: "settle", usd };
-  return { reason: "bad-charge" };
+  return usd === null ? { reason: "bad-charge" } : { event: "settle", usd };
 }
 
 export function runWithSecret(request: RunRequest, deps: RunDeps): RunOutcome {
-  const { dir, budget, tool, key } = request;
-  const write = (event: EventKind, extra: { usd?: number; why?: ReleaseWhy }): Decision =>
-    appendEvent({ dir, budget, tool, key, event, ...extra, at: deps.now(), ...(deps.lockWaitMs !== undefined ? { lockWaitMs: deps.lockWaitMs } : {}) });
-  // A release that cannot be written leaves the reservation open, and the report says so, so the
-  // caller knows the request stays blocked until a person reconciles it.
-  const release = (report: Record<string, unknown>): Record<string, unknown> => {
-    const released = write("release", { why: "not-sent" });
-    return released.ok ? report : { ...report, left_open: released.reason };
+  const { dir, budget, tool, key, estimate } = request;
+  const write = (event: Closing | { event: "reserve"; usd: number }) => appendEvent({ dir, budget, tool, key, at: deps.now(), lockWaitMs: deps.lockWaitMs, ...event });
+  /**
+   * Ends a call that never left the machine. A release that cannot be written leaves the reservation
+   * open, and the report says so, so the caller knows the request stays blocked until a person
+   * reconciles it.
+   */
+  const notSent = (report: Record<string, unknown>): RunOutcome => {
+    const released = write({ event: "release", why: "not-sent" });
+    return { exit: 1, report: released.ok ? report : { ...report, left_open: released.reason } };
   };
 
-  const held = write("reserve", { usd: request.estimate });
+  const held = write({ event: "reserve", usd: estimate });
   if (!held.ok) return { exit: 1, report: held };
   const secret = readSecret(request.secret, request.keychain, deps.security);
-  if (!secret.ok) return { exit: 1, report: release({ ...secret }) };
+  if (!secret.ok) return notSent(secret);
 
   const folder = mkdtempSync(path.join(deps.scratch, "well-run-"));
   try {
     const charge = path.join(folder, "charge");
     const env = { ...deps.environment, [request.env]: secret.value, [CHARGE_VARIABLE]: charge };
     const ran = spawnSync(request.command, [...request.args], { stdio: "inherit", env });
-    if (ran.error) return { exit: 1, report: release({ ok: false, reason: "not-started", error: ran.error.message }) };
+    if (ran.error) return notSent({ ok: false, reason: "not-started", error: ran.error.message });
     const exit = ran.status ?? 128 + (ran.signal ? constants.signals[ran.signal] : 0);
-    const report = readReport(charge);
+    let report = readReport(charge);
+    const free = estimate === 0 && readBudget(dir, budget)?.cap_usd === 0;
+    if (free && "reason" in report && report.reason === "unreported") report = { event: "settle", usd: 0 };
     if ("reason" in report) return { exit, report: { ok: false, exit, reason: report.reason } };
-    const closed = report.event === "settle" ? write("settle", { usd: report.usd }) : write("release", { why: report.why });
-    if (!closed.ok) return { exit, report: { ok: false, exit, reason: closed.reason } };
-    return { exit, report: { ok: true, exit, ...report } };
+    const closed = write(report);
+    return { exit, report: closed.ok ? { ok: true, exit, ...report } : { ok: false, exit, reason: closed.reason } };
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

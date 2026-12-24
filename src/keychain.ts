@@ -1,9 +1,9 @@
-// The Keychain: the only place well reads or stores a secret (docs/tend2/keys.tend2.html). Every
+// The Keychain: the only place well reads or stores a secret (docs/tend/keys.tend.html). Every
 // call goes through /usr/bin/security, passed in as a Security function so a test can record what
 // each call was given. A secret travels only on standard input, to store it, and on standard
 // output, to read it; never in an argument, where any process could read it.
 //
-// A secret is stored by sending `add-generic-password ... -w <value>` on the standard input of
+// A secret is stored by sending `add-generic-password -w <value> ...` on the standard input of
 // `security -i`, then read back: piping a value into `security add-generic-password -w` exits 0 and
 // stores an empty password.
 import { spawnSync } from "node:child_process";
@@ -39,6 +39,7 @@ export function parseItem(name: string): Item | null {
   return part.test(service) && part.test(account) ? { service, account } : null;
 }
 
+/** The arguments that name an item, and the keychain it is in when that is not the default one. */
 const where = (item: Item, keychain: string | undefined): string[] => ["-s", item.service, "-a", item.account, ...(keychain ? [keychain] : [])];
 
 export type Read = { ok: true; value: string } | { ok: false; reason: "no-secret" | "empty-secret" | "keychain" };
@@ -71,7 +72,7 @@ export function putSecret(item: Item, value: string, keychain: string | undefine
   const exists = security(["find-generic-password", ...where(item, keychain)]);
   if (exists.status === 0) return { ok: false, reason: "exists" };
   if (exists.status !== NOT_FOUND) return { ok: false, reason: "keychain" };
-  const stored = security(["-i"], `add-generic-password ${where(item, keychain).slice(0, 4).join(" ")} -w ${value}${keychain ? ` ${keychain}` : ""}\n`);
+  const stored = security(["-i"], `add-generic-password -w ${value} ${where(item, keychain).join(" ")}\n`);
   if (stored.status !== 0) return { ok: false, reason: "keychain" };
   const read = readSecret(item, keychain, security);
   if (read.ok && read.value === value) return { ok: true };

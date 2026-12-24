@@ -4,7 +4,7 @@
   "kind": [
     "capability"
   ],
-  "version": "0.8.0",
+  "version": "0.9.0",
   "install": {
     "git": {
       "url": "https://github.com/jahala/well.git",
@@ -40,7 +40,7 @@
   "flagged": [
     {
       "what": "install.git.rev",
-      "why": "names the release commit for 0.8.0, kept in master's history by a merge commit. Every landing after it leaves the pin behind; test/manifest.test.ts holds that the pin is in this history and carries the command, and moving it is the umbrella's call."
+      "why": "names the release commit for 0.9.0, kept in master's history by a merge commit. Every landing after it leaves the pin behind until the next release; test/manifest.test.ts holds that the pin is in this history and carries the command."
     },
     {
       "what": "install.git",
@@ -56,7 +56,7 @@
     },
     {
       "what": "test/fixtures/manifest.schema.json",
-      "why": "vendored from jahala/plotplot contracts/manifest.schema.json at 082c94fbbd39a0da90c23150405cd978685a66da; CI compares the copy with the umbrella byte for byte at the commit test/fixtures/manifest.schema.pin names."
+      "why": "copied from jahala/plotplot contracts/manifest.schema.json at the commit test/fixtures/umbrella.json names; CI compares the copy with the umbrella byte for byte."
     }
   ]
 }
