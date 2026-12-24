@@ -803,8 +803,8 @@ window.tendMap = {
             "docs/architecture.md",
             "docs/engineering.md"
           ],
-          "state": "claimed",
-          "stamp": "f047743a0a8055",
+          "state": "pass",
+          "stamp": "f0477433424708",
           "principal": "cli"
         },
         {
@@ -847,13 +847,13 @@ window.tendMap = {
       ],
       "releases": null,
       "release": null,
-      "state": "open",
+      "state": "done",
       "proof": {
         "from": [
           "well"
         ],
-        "pass": 3,
-        "claimed": 1,
+        "pass": 4,
+        "claimed": 0,
         "fail": 0,
         "human": 0,
         "open": 0
