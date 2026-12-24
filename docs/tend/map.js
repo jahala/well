@@ -77,8 +77,8 @@ window.tendMap = {
             "package.json",
             "test/fixtures/"
           ],
-          "state": "claimed",
-          "stamp": "e3d4486a261163",
+          "state": "pass",
+          "stamp": "e3d44864ff7b17",
           "principal": "cli"
         },
         {
@@ -134,13 +134,13 @@ window.tendMap = {
       ],
       "releases": null,
       "release": null,
-      "state": "open",
+      "state": "done",
       "proof": {
         "from": [
           "command"
         ],
-        "pass": 7,
-        "claimed": 1,
+        "pass": 8,
+        "claimed": 0,
         "fail": 0,
         "human": 0,
         "open": 0
@@ -802,8 +802,8 @@ window.tendMap = {
             "docs/architecture.md",
             "docs/engineering.md"
           ],
-          "state": "claimed",
-          "stamp": "f0477438ba590b",
+          "state": "pass",
+          "stamp": "f047743a0a8055",
           "principal": "cli"
         },
         {
@@ -846,13 +846,13 @@ window.tendMap = {
       ],
       "releases": null,
       "release": null,
-      "state": "open",
+      "state": "done",
       "proof": {
         "from": [
           "well"
         ],
-        "pass": 3,
-        "claimed": 1,
+        "pass": 4,
+        "claimed": 0,
         "fail": 0,
         "human": 0,
         "open": 0
