@@ -158,7 +158,7 @@ Turned down: a build step that compiles to JavaScript for a copied install. Clie
 
 ### TypeScript run directly by Node
 
-Why: the garden's other new tools (glean, mull) are TypeScript run by Node with no build step and tested with `node:test`. The judge runner and pollen import byte-identical copies of the ledger, which Node runs directly, so a client needs no build either.
+Why: the garden's other new tools (glean, mull) are TypeScript run by Node with no build step and tested with `node:test`. The judge runner and pollen import copies of the ledger, each pinned to the version it was taken from, which Node runs directly, so a client needs no build either.
 
 Turned down: plain JavaScript, which a client on an older Node could run, at the price of an untyped core; every client on the owner's machine runs Node 24 or later.
 
