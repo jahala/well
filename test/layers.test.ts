@@ -21,20 +21,20 @@ const mayImport: Record<string, string[]> = {
   // io
   "ledger/lock.ts": [],
   "ledger/files.ts": ["ledger/budgets.ts"],
-  "ledger/totals.ts": ["ledger/files.ts", "ledger/lines.ts", "ledger/rule.ts"],
+  "ledger/totals.ts": ["ledger/files.ts", "ledger/lines.ts", "ledger/money.ts", "ledger/rule.ts"],
   "ledger/ledger.ts": ["ledger/budgets.ts", "ledger/files.ts", "ledger/lines.ts", "ledger/lock.ts", "ledger/money.ts", "ledger/rule.ts", "ledger/totals.ts"],
   // keys
   "keychain.ts": [],
-  "run.ts": ["keychain.ts", "ledger/files.ts", "ledger/ledger.ts", "ledger/lines.ts", "ledger/money.ts"],
+  "interrupt.ts": [],
+  "run.ts": ["interrupt.ts", "keychain.ts", "ledger/files.ts", "ledger/ledger.ts", "ledger/lines.ts", "ledger/money.ts"],
   // seats
   "seats.ts": ["ledger/files.ts", "ledger/lock.ts"],
   "conductor.ts": ["seats.ts"],
   // command
   "cli/arguments.ts": ["keychain.ts", "ledger/lines.ts", "ledger/money.ts", "run.ts"],
-  "cli/interrupt.ts": [],
-  "cli/secret-line.ts": ["cli/interrupt.ts"],
+  "cli/secret-line.ts": ["interrupt.ts"],
   "cli/seat-note.ts": ["seats.ts"],
-  "cli.ts": ["cli/arguments.ts", "cli/interrupt.ts", "cli/seat-note.ts", "cli/secret-line.ts", "keychain.ts", "ledger/ledger.ts", "run.ts"],
+  "cli.ts": ["cli/arguments.ts", "cli/seat-note.ts", "cli/secret-line.ts", "keychain.ts", "ledger/ledger.ts", "run.ts"],
 };
 
 test("each module imports only the modules it may depend on, and every module has a place in the shape", () => {

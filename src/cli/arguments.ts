@@ -102,7 +102,7 @@ const storeKey = (name: "key set" | "key put"): Shape =>
   shape([], ["keychain"], ({ keychain }, { words }) => {
     const [text, ...more] = words;
     if (text === undefined) return new Usage(`well ${name} needs <service/account>`);
-    if (more.length > 0) return new Usage(`well ${name} takes one <service/account>, not ${words.join(" ")}`);
+    if (more.length > 0) return new Usage(`well ${name} takes one <service/account> and nothing after it: a secret is never an argument`);
     const item = parseItem(text);
     return item ? { name, item, keychain } : new Usage(`<service/account> must be ${ITEM}`);
   });
@@ -165,7 +165,10 @@ function readFlags(name: string, { required, optional }: Shape, texts: Partial<R
   return given;
 }
 
-/** Reads the arguments into a command, or names what is wrong with them. */
+/**
+ * Reads the arguments into a command, or names what is wrong with them. A word that is not a flag is
+ * never repeated in a message, because it may be a secret given in the wrong place.
+ */
 export function parse(argv: readonly string[], context: Context): Parsed {
   const wrong = (message: string): Parsed => ({ ok: false, usage: message });
   const cut = argv.indexOf("--");
@@ -180,9 +183,9 @@ export function parse(argv: readonly string[], context: Context): Parsed {
   }
   if (words.length === 0) return wrong(`name a command: ${names.join(", ")}`);
   const found = find(words);
-  if (!found) return wrong(`unknown command ${words.join(" ")}; use ${names.join(", ")}`);
+  if (!found) return wrong(`unknown command; use ${names.join(", ")}`);
   const { name, shape: wanted, rest } = found;
-  if (rest.length > 0 && !name.startsWith("key ")) return wrong(`well ${name} takes flags only, not ${rest.join(" ")}`);
+  if (rest.length > 0 && !name.startsWith("key ")) return wrong(`well ${name} takes flags only`);
   if (child !== null && name !== "run") return wrong("only well run takes a command after --");
   const given = readFlags(name, wanted, values);
   if (given instanceof Usage) return wrong(given.message);

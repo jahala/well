@@ -14,6 +14,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { monthFile, monthsOf, readBytes, sizeOf } from "./files.ts";
 import { parseLedger } from "./lines.ts";
+import { countable } from "./money.ts";
 import { addLines, noTotals, prune, type Totals } from "./rule.ts";
 
 const STATE_VERSION = 3;
@@ -47,11 +48,18 @@ export interface Standing {
 const stateFile = (dir: string, budget: string): string => path.join(dir, budget, "state.json");
 const emptyState = (): State => ({ files: {}, totals: noTotals(), torn: 0 });
 
+const isSums = (value: unknown): value is Record<string, number> => value !== null && typeof value === "object" && Object.values(value).every(countable);
+
+/**
+ * The saved state, or an empty one to rebuild from. Every number is checked, because copies of well
+ * before 0.9.0 counted a settle with no amount and saved the sum that made as null, which would read
+ * as nothing spent.
+ */
 function loadState(file: string): State {
   if (!existsSync(file)) return emptyState();
   try {
-    const { version, files, spent, open, recent, torn } = JSON.parse(readFileSync(file, "utf8")) as StateFile;
-    if (version === STATE_VERSION && files && spent && open && recent && typeof torn === "number") {
+    const { version, files, spent, open, recent, torn } = JSON.parse(readFileSync(file, "utf8")) as Partial<StateFile>;
+    if (version === STATE_VERSION && isSums(files) && isSums(spent) && isSums(open) && isSums(recent) && countable(torn)) {
       return { files, totals: { spent, open: new Map(Object.entries(open)), recent }, torn };
     }
   } catch {

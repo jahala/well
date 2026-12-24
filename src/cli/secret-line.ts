@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isatty } from "node:tty";
-import { ignoringInterrupt } from "./interrupt.ts";
+import { ignoringInterrupt } from "../interrupt.ts";
 
 export type SecretLine = { ok: true; value: string } | { ok: false; reason: "more-than-one-line" | "interrupted" | "echo-not-off" };
 

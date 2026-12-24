@@ -4,7 +4,7 @@
 // allowed, 1 when refused, 2 on a usage error, and 3 on a fault: the ledger folder or the Keychain
 // could not be read or written, or a read was locked out. Three commands print something else:
 // `well run`, whose standard output is the child's, prints its line on standard error and exits with
-// the child's code once the child has started; `well export` prints one line per event; and `well
+// the child's code once the child has started; `well export` prints one line per event, and on standard error how many lines it skipped; and `well
 // seat note` prints the plain line a session shows, and always exits 0.
 //
 // This file is the edge: it reads the arguments, the clock, the home folder and the environment, and
@@ -14,7 +14,6 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { isatty } from "node:tty";
 import { parse, type Command } from "./cli/arguments.ts";
-import { ignoringInterrupt } from "./cli/interrupt.ts";
 import { seatNote } from "./cli/seat-note.ts";
 import { readSecretLine } from "./cli/secret-line.ts";
 import { putSecret, setSecret, systemSecurity } from "./keychain.ts";
@@ -36,6 +35,8 @@ interface Outcome {
   exit: number;
   /** What is printed, one line each: an object as JSON, a string as it is. */
   lines: readonly (object | string)[];
+  /** One more JSON line, on standard error. */
+  aside?: object;
 }
 
 const written = (answer: { ok: boolean }): Outcome => ({ exit: answer.ok ? ALLOWED : REFUSED, lines: [answer] });
@@ -63,7 +64,9 @@ function carryOut(command: Command): Outcome {
       return read(readBreaches({ ...command, lockWaitMs }));
     case "export": {
       const answer = readClosed({ ...command, lockWaitMs });
-      return answer.ok ? { exit: ALLOWED, lines: answer.lines } : read(answer);
+      if (!answer.ok) return read(answer);
+      // Standard output holds only ledger lines, so what is missing from them is said on standard error.
+      return { exit: ALLOWED, lines: answer.lines, ...(answer.torn > 0 ? { aside: { torn_lines: answer.torn } } : {}) };
     }
     case "key set":
     case "key put": {
@@ -75,7 +78,7 @@ function carryOut(command: Command): Outcome {
     }
     case "run": {
       const deps = { security: systemSecurity, now: () => new Date().toISOString(), scratch: tmpdir(), environment: process.env };
-      const { exit, report } = ignoringInterrupt(() => runWithSecret(command.request, deps));
+      const { exit, report } = runWithSecret(command.request, deps);
       return { exit, lines: [report] };
     }
     case "seat note": {
@@ -98,7 +101,8 @@ function main(argv: readonly string[]): Outcome {
 }
 
 const argv = process.argv.slice(2);
-const { exit, lines } = main(argv);
+const { exit, lines, aside } = main(argv);
 const out = argv[0] === "run" ? process.stderr : process.stdout;
 out.write(lines.map((line) => `${typeof line === "string" ? line : JSON.stringify(line)}\n`).join(""));
+if (aside) process.stderr.write(`${JSON.stringify(aside)}\n`);
 process.exitCode = exit;

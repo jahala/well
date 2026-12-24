@@ -13,6 +13,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { constants } from "node:os";
 import path from "node:path";
+import { ignoringInterrupt } from "./interrupt.ts";
 import { readSecret, type Item, type Security } from "./keychain.ts";
 import { readBudget } from "./ledger/files.ts";
 import { appendEvent } from "./ledger/ledger.ts";
@@ -81,19 +82,25 @@ export function runWithSecret(request: RunRequest, deps: RunDeps): RunOutcome {
   const secret = readSecret(request.secret, request.keychain, deps.security);
   if (!secret.ok) return notSent(secret);
 
+  // Read before the child starts: a cap set to 0 while a paid call runs does not make that call free.
+  const free = estimate === 0 && readBudget(dir, budget)?.cap_usd === 0;
   const folder = mkdtempSync(path.join(deps.scratch, "well-run-"));
-  try {
+  const call = (): RunOutcome => {
     const charge = path.join(folder, "charge");
     const env = { ...deps.environment, [request.env]: secret.value, [CHARGE_VARIABLE]: charge };
     const ran = spawnSync(request.command, [...request.args], { stdio: "inherit", env });
     if (ran.error) return notSent({ ok: false, reason: "not-started", error: ran.error.message });
     const exit = ran.status ?? 128 + (ran.signal ? constants.signals[ran.signal] : 0);
     let report = readReport(charge);
-    const free = estimate === 0 && readBudget(dir, budget)?.cap_usd === 0;
     if (free && "reason" in report && report.reason === "unreported") report = { event: "settle", usd: 0 };
     if ("reason" in report) return { exit, report: { ok: false, exit, reason: report.reason } };
     const closed = write(report);
     return { exit, report: closed.ok ? { ok: true, exit, ...report } : { ok: false, exit, reason: closed.reason } };
+  };
+  try {
+    // Until here Ctrl-C ends well, and nothing was sent. From here it is the child's to answer, and
+    // well stays to settle what the child was charged.
+    return ignoringInterrupt(call);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

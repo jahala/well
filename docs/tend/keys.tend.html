@@ -13,15 +13,15 @@
 `well run` reserves, reads the secret, starts the command with it in one environment variable, and settles or releases by what the command writes to the file `WELL_CHARGE` names. `well key set` stores a generated secret and `well key put` one a provider issued, read as one line with echo off. Both read it back to refuse an empty one.
 
 ## Tests
-- [x] (code) key set stores a generated secret that reads back non-empty, prints it nowhere and never replaces one; a store that reads back empty is refused and removed · test/keys.test.ts @7cea8565739b7d · by cli
-- [x] (code) a made-up secret appears in no output of well, no file, and no process's arguments, and reaches the child only in the variable the caller names · test/run.test.ts @77366985739b7d · by cli
-- [x] (code) a refused reservation means the child never starts and the Keychain is never asked; a call whose reservation is still open is never run again · test/run.test.ts @f64c2cc5739b7d · by cli
-- [x] (code) run settles, releases or leaves the reservation open by what the child reports, and exits with the child's code · test/run.test.ts @82258fb5739b7d · by cli
-- [x] (code) a missing or empty secret, or a command that cannot start, is refused before the child runs and its reservation released as not sent · test/run.test.ts @7e84b325739b7d · by cli
-- [x] (code) a usage error in run or key set names what is wrong before anything is read · test/arguments.test.ts @94165ee5739b7d · by cli
-- [x] (code) key put stores the one line on standard input, read with echo off on a terminal, reads it back equal and never replaces one; an empty line, more than one line, or a character security -i could misread is refused and nothing stored · test/keys.test.ts @0e46e935739b7d · by cli
-- [ ] (code) a call that reports nothing settles at 0 on a free budget when it was estimated at 0, and stays open everywhere else · test/run.test.ts
-- [ ] (code) Ctrl-C ends the child, and well still settles what the child was charged · test/run.test.ts
+- [!] (code) key set stores a generated secret that reads back non-empty, prints it nowhere and never replaces one; a store that reads back empty is refused and removed · test/keys.test.ts
+- [!] (code) a made-up secret appears in no output of well, no file, and no process's arguments, and reaches the child only in the variable the caller names · test/run.test.ts
+- [!] (code) a refused reservation means the child never starts and the Keychain is never asked; a call whose reservation is still open is never run again · test/run.test.ts
+- [!] (code) run settles, releases or leaves the reservation open by what the child reports, and exits with the child's code · test/run.test.ts
+- [x] (code) a missing or empty secret, or a command that cannot start, is refused before the child runs and its reservation released as not sent · test/run.test.ts @77bb2e906cdd74 · by cli
+- [x] (code) a usage error in run or key set names what is wrong before anything is read · test/arguments.test.ts @65a812eace87ac · by cli
+- [x] (code) key put stores the one line on standard input, read with echo off on a terminal, reads it back equal and never replaces one; an empty line, more than one line, or a character security -i could misread is refused and nothing stored · test/keys.test.ts @0e46e93286f95a · by cli
+- [!] (code) a call that reports nothing settles at 0 on a free budget when it was estimated at 0, and stays open everywhere else · test/run.test.ts
+- [x] (code) Ctrl-C ends the child, and well still settles what the child was charged · test/run.test.ts @2b4cbef06cdd74 · by cli
 
 ## Needs
 - #command
@@ -37,6 +37,7 @@
 - 2026-11-04 key put's terminal edges: the read runs in a shell that restores the terminal however it ends, asks only once echo is off, and drains a multi-line paste so nothing pending runs in the owner's shell. Tested through a pseudo-terminal; leaving out the drain made the paste check fail. A failing `stty -echo` cannot be made on a real terminal in the suite, so that refusal is untested
 - 2026-11-04 the docs now say plainly that the door holds for cooperating clients only (on plotplot's decision): any program running as the owner can read an item well stored, and enforcing more would need a signed program or a locked keychain
 - 2026-12-24 a free budget no longer stops its caller: an unreported call estimated at 0 under a cap of 0 settles at 0. Dropping the cap from that condition made the check fail
-- 2026-12-24 Ctrl-C killed well before it could settle a call its child had been charged for, and left its scratch folder behind. It now outlives the child, as `well key put` did already
+- 2026-12-24 Ctrl-C killed well before it could settle a call its child had been charged for, and left its scratch folder behind. It now outlives the child from the moment the child starts; before that Ctrl-C still cancels the call, which the first version of this fix got wrong
+- 2026-12-24 `well key put` repeated a secret given as an argument by mistake in its usage message. No message repeats a word that is not a flag now
 </script>
 <script src="loop.js"></script>

@@ -51,10 +51,10 @@ test("a usage error names what is wrong", () => {
   const huge = `1${"0".repeat(400)}`;
   const cases: [string[], RegExp][] = [
     [[], /name a command: reserve, .*seat note/],
-    [["spend"], /unknown command spend/],
-    [["constructor"], /unknown command constructor/],
-    [["reserve", "settle", ...flags(event, { usd: "0.1" })], /flags only, not settle/],
-    [["breaches", "--dir", "/d", "extra"], /flags only, not extra/],
+    [["spend"], /unknown command; use reserve/],
+    [["constructor"], /unknown command;/],
+    [["reserve", "settle", ...flags(event, { usd: "0.1" })], /flags only/],
+    [["breaches", "--dir", "/d", "extra"], /flags only/],
     ...(["budget", "tool", "key", "usd"] as const).map((flag): [string[], RegExp] => [spend({ [flag]: null }), new RegExp(`needs --${flag}`)]),
     [spend({ usd: null }, "settle"), /needs --usd/],
     ...["abc", "-0.1", "1e-3", huge, "0.0000004", "1000000.000001", ".5"].map((usd): [string[], RegExp] => [["reserve", ...flags(event), `--usd=${usd}`], /--usd must be dollars/]),
@@ -96,20 +96,29 @@ test("a usage error names what is wrong", () => {
     [["run", ...flags(run, { estimate: null }), "--estimate=-1", "--", "true"], /--estimate must be dollars/],
     [child({ keychain: "relative.keychain-db" }), /--keychain must be an absolute path/],
     [child({ keychain: "/tmp/a b.keychain-db" }), /--keychain must be an absolute path/],
-    [["key"], /unknown command key; use .*key set, key put/],
-    [["key", "get", "well-test/judge"], /unknown command key get/],
+    [["key"], /unknown command; use .*key set, key put/],
+    [["key", "get", "well-test/judge"], /unknown command;/],
     ...["set", "put"].flatMap((verb): [string[], RegExp][] => [
       [["key", verb], /needs <service\/account>/],
       [["key", verb, "noslash"], /must be two names joined by one slash/],
       [["key", verb, "well-test/judge", "extra"], /takes one <service\/account>/],
       [["key", verb, "well-test/judge", "--budget", "judge"], /does not take --budget/],
     ]),
-    [["seat"], /unknown command seat/],
+    [["seat"], /unknown command;/],
     [["seat", "note", "--at", "noon"], /--at must be a moment/],
   ];
   for (const [args, named] of cases) {
     const parsed = read(args);
     assert.ok(!parsed.ok, `well ${args.join(" ")} is refused`);
     assert.match(parsed.usage, named, `well ${args.join(" ")}`);
+  }
+});
+
+test("a secret given as an argument by mistake is never repeated", () => {
+  const secret = "sk-made-up-secret";
+  for (const args of [["key", "put", "svc/acct", secret], ["key", "putt", "svc/acct", secret], ["key", "put", secret], ["reserve", secret], [secret], ["seat", "note", secret]]) {
+    const parsed = read(args);
+    assert.ok(!parsed.ok);
+    assert.ok(!parsed.usage.includes(secret), parsed.usage);
   }
 });

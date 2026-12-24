@@ -13,12 +13,12 @@
 
 ## Which tests run when
 
-| When | Command | Time on an idle Mac |
-|---|---|---|
-| after each edit | `npm run typecheck` | TIME_TYPES |
-| while working on a part | `node scripts/test.ts test/<part>.test.ts` | TIME_PURE for the pure tests, up to TIME_SLOWEST for one that starts processes |
-| before a pull request, and in CI on every one | `npm run check` | TIME_ALL |
-| in CI only, because it needs the network | `node scripts/compare-umbrella.ts` | TIME_UMBRELLA |
+| When | Command |
+|---|---|
+| after each edit | `npm run typecheck` |
+| while working on a part | `node scripts/test.ts test/<part>.test.ts` |
+| before a pull request, and in CI on every one | `npm run check` |
+| in CI only, because it needs the network | `node scripts/compare-umbrella.ts` |
 
 Test files run at the same time, so a slow file is split by subject before a check is cut.
 

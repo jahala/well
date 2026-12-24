@@ -57,6 +57,7 @@ test("the install pin names a commit in this history that carries the command", 
   for (const file of ["src/cli.ts", "package.json"]) {
     assert.equal(git("cat-file", "-e", `${rev}:${file}`).status, 0, `${rev} carries ${file}`);
   }
-  const pinned = JSON.parse(git("show", `${rev}:package.json`).stdout) as { bin?: Record<string, string> };
+  const pinned = JSON.parse(git("show", `${rev}:package.json`).stdout) as { version: string; bin?: Record<string, string> };
+  assert.equal(pinned.version, manifest.version, `${rev} is the release the manifest names`);
   assert.equal(pinned.bin?.[manifest.faces.cli], "src/cli.ts", `${rev} installs the command`);
 });

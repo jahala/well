@@ -13,8 +13,8 @@
 Two sources of readings are built. The start gate waits until a measured week shows the readings would have refused the starts that used up a window.
 
 ## Tests
-- [x] (code) seat note writes the reading from the statusLine input, prints a short status line, appends only when a session's reading changes, and exits 0 on every error · test/seat-note.test.ts @bc0606697298bb · by cli
-- [x] (code) the conductor source reads only the session, the time and the windows of each rate_limit_event, never writes the database, and names a change to its schema · test/conductor.test.ts @8140f706811d68 · by cli
+- [!] (code) seat note writes the reading from the statusLine input, prints a short status line, appends only when a session's reading changes, and exits 0 on every error · test/seat-note.test.ts
+- [x] (code) the conductor source reads only the session, the time and the windows of each rate_limit_event, never writes the database, and names a change to its schema · test/conductor.test.ts @8140f7057738ed · by cli
 - [ ] (code) every source's real sample parses to a reading with its window, percent and reset, and a reading past its reset reads as unknown · test/seats.test.ts
 - [ ] (code) a start is refused when the live sessions reach the cap, or when the freshest valid reading plus the estimates held passes the stop line · test/seats.test.ts
 

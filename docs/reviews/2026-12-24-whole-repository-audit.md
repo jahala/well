@@ -20,18 +20,21 @@ well is on track: the rule is right, it is tested against a contract other clien
 
 All are CONFIRMED and fixed in the change that carries this report.
 
-1. **A malformed line opened the cap.** `src/ledger.ts`, `parseLedger()` and `micro()`. A settle with no amount made the month's sum "not a number", and every comparison with that is false, so a $900 reserve was allowed on a $1 cap. An event of no known kind counted as a release and freed an open request to be sent again. Fix: a line is an event only when its kind, key, amount and moment can be read; anything else is skipped and counted as torn.
+1. **A malformed line opened the cap.** `src/ledger.ts`, `parseLedger()` and `micro()`. A settle with no amount made the month's sum "not a number", and every comparison with that is false, so a $900 reserve was allowed on a $1 cap. An event of no known kind counted as a release and freed an open request to be sent again. Fix: a line is an event only when its kind, key, amount and moment can be read; anything else is skipped and counted as torn. A saved state holding a sum that is not a number, as an older copy leaves it, is rebuilt.
 2. **A rebuild of the totals would refuse all spending.** `prune()` spread one argument per minute into `Math.max()`, which fails past roughly 125,000. A budget with that many busy minutes in its history would have failed on every call once its state file was lost. Fix: a loop.
 3. **`well breaches`, the bed's metric, crashed on a large month.** The same mistake in `judgeMonth()`, past about 125,000 reserves in a month. Fix: a loop.
 4. **A fault after the event was written.** `appendEvent()` saved the totals again after appending, so a failure there exited 3 for a reserve that stood. The caller would not send, and the request stayed blocked. Fix: the state is saved once, before the event.
-5. **Ctrl-C lost a charge.** `well run` died with its child, so a call that had been charged was never settled, and well's scratch folder stayed behind. Fix: well outlives the child.
-6. **A free call that got no answer blocked its request** (issue 13). Fix: it settles at 0 when both the cap and the estimate are 0.
-7. **`well breaches` forgot a budget the owner removed.** It walked the budgets file, not the ledgers. Fix: it walks the ledgers.
+5. **Ctrl-C lost a charge.** `well run` died with its child, so a call that had been charged was never settled, and well's scratch folder stayed behind. Fix: from the moment the child starts, well outlives it. Before that, Ctrl-C still cancels the call.
+6. **A free call that got no answer blocked its request** (issue 13). Fix: it settles at 0 when the estimate is 0 and the cap was 0 before the call started.
+7. **`well breaches` forgot a budget the owner removed.** It walked the budgets file, not the ledgers. Fix: it walks the ledgers, and judges a month that names no cap by the last one the ledger names.
 8. **`well status` wrote the state file**, which the documents said no read does. Fix: only a writer saves it.
 9. **A read of a large month held the lock while it parsed**, so writers waited. Fix: only the file's length is read under the lock.
 10. **well could write lines its own contract refuses**: a tool or budget name with capitals or spaces. Fix: names, keys and moments are checked against the umbrella's schema's shapes on every write.
 11. **The rule was written twice**, in `tally()` and in the running totals, and the test compared one with the other. Fix: one `addLines()`, and tests that sum the lines themselves.
-12. **Argument checks relied on their order** (issue 4), and a new command fell through to the ledger. Fix: one check per flag, one entry per command, and an unhandled command fails the type check.
+12. **A secret given as an argument by mistake was printed back.** `well key put svc/acct <secret>` repeated its words in the usage message, so the secret reached the caller's log. Fix: no message repeats a word that is not a flag.
+13. **Argument checks relied on their order** (issue 4), and a new command fell through to the ledger. Fix: one check per flag, one entry per command, and an unhandled command fails the type check.
+
+A second review, of the change itself, found faults in its first version: the state file left a way around finding 1, Ctrl-C was ignored too early, a free call was judged by the cap after it ran, and two new reads were silent about skipped lines. Each got a failing test and a fix, and findings 1, 5, 6 and 7 describe the result.
 
 ## What is good, and to be protected
 
@@ -52,6 +55,7 @@ All are CONFIRMED and fixed in the change that carries this report.
 | Issue 6, its last part: the goal of the map's `well` page | the owner's own ruling | the owner approves or refuses it |
 | The lock is one per month file, so in the first moments of a month a writer for each month can decide without seeing the other. CONFIRMED by reading; the overlap is at most what those two calls hold | the umbrella's contract, which names the lock | the contract names one lock per budget |
 | An event's moment is read before the wait for the lock, so a writer that waited past a minute does not count charges written meanwhile in that later minute against its day and week. CONFIRMED by reading; small, because the month still counts them | the same contract change | the moment is taken under the lock |
+| Copies of the ledger from before 0.9.0, in pollen, the judge skill and the installed command, still count malformed lines and fold them into the shared state. An event of no known kind folded by one of them cannot be told apart afterwards | plotplot updating the install, and each client its pin | every copy on the machine is 0.9.0 or later. Only then may the owner add `format` to `budgets.json` |
 | No command calls `src/conductor.ts`, and nothing reads the log `well seat note` keeps | the start gate on the map's seats page | the gate reads both, or they go |
 
 ## Refuted

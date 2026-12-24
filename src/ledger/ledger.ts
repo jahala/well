@@ -118,6 +118,8 @@ export interface Spend {
   held_usd: number;
   /** How many calls settled since the moment. */
   calls: number;
+  /** Lines of those months that are not whole events; present only when there are some. */
+  torn_lines?: number;
 }
 
 /** What a budget, or one tool on it, spent and holds since a moment. It writes nothing. */
@@ -128,9 +130,11 @@ export function readSpend(request: { dir: string; budget: string; tool?: string;
   const open = new Map<string, number>();
   let spent = 0;
   let calls = 0;
+  let torn = 0;
   for (const period of monthsOf(dir, budget).filter((month) => month >= periodOf(since))) {
     const month = readMonth(dir, budget, period, lockWaitMs);
     if (!month) return LOCKED;
+    torn += month.torn;
     for (const line of month.lines) {
       if (Date.parse(line.at) < from) continue;
       const counted = tool === undefined || line.tool === tool;
@@ -143,25 +147,28 @@ export function readSpend(request: { dir: string; budget: string; tool?: string;
     }
   }
   const held = [...open.values()].reduce((sum, usd) => sum + usd, 0);
-  return { ok: true, budget, ...(tool === undefined ? {} : { tool }), since, spent_usd: dollars(spent), held_usd: dollars(held), calls };
+  return { ok: true, budget, ...(tool === undefined ? {} : { tool }), since, spent_usd: dollars(spent), held_usd: dollars(held), calls, ...(torn > 0 ? { torn_lines: torn } : {}) };
 }
 
 /**
  * Every settle and release of a month, as the ledger holds them, for one budget or for all: what a
- * wider ledger takes in to total spending across machines.
+ * wider ledger takes in to total spending across machines. It says how many lines it skipped because
+ * they are not whole events.
  */
-export function readClosed(request: { dir: string; budget?: string; period: string; lockWaitMs?: number }): { ok: true; lines: LedgerLine[] } | NoBudget | Locked {
+export function readClosed(request: { dir: string; budget?: string; period: string; lockWaitMs?: number }): { ok: true; lines: LedgerLine[]; torn: number } | NoBudget | Locked {
   const { dir, budget, period, lockWaitMs = LOCK_WAIT_MS } = request;
   const recorded = budgetsWithLedger(dir);
   if (budget !== undefined && !recorded.includes(budget) && !readBudget(dir, budget)) return NO_BUDGET;
   const lines: LedgerLine[] = [];
+  let torn = 0;
   for (const name of recorded) {
     if ((budget !== undefined && name !== budget) || !monthsOf(dir, name).includes(period)) continue;
     const month = readMonth(dir, name, period, lockWaitMs);
     if (!month) return LOCKED;
+    torn += month.torn;
     for (const line of month.lines) if (line.event !== "reserve") lines.push(line);
   }
-  return { ok: true, lines };
+  return { ok: true, lines, torn };
 }
 
 export type Breach = { budget: string; period: string } & Omit<Judged, "breach">;
@@ -175,8 +182,9 @@ export interface Breaches {
 
 /**
  * Every month of every ledger that breached, by judgeMonth(), which must never happen. A charge may
- * exceed its estimate, so a settle can pass the cap that its reservation fit under. A ledger whose
- * budget the owner has since removed is judged too, with no cap today.
+ * exceed its estimate, so a settle can pass the cap that its reservation fit under. A budget the owner
+ * has since removed has no cap today, so a month of it that carries none is judged by the last cap its
+ * ledger names, and one before any cap was named cannot be judged.
  */
 export function readBreaches(request: { dir: string; lockWaitMs?: number }): Breaches | Locked {
   const { dir, lockWaitMs = LOCK_WAIT_MS } = request;
@@ -184,12 +192,15 @@ export function readBreaches(request: { dir: string; lockWaitMs?: number }): Bre
   const breaches: Breach[] = [];
   let periods = 0;
   for (const budget of budgetsWithLedger(dir)) {
+    const today = budgets.get(budget)?.cap_usd;
+    let lastNamed: number | undefined;
     for (const period of monthsOf(dir, budget)) {
       const month = readMonth(dir, budget, period, lockWaitMs);
       if (!month) return LOCKED;
       periods += 1;
-      const { breach, ...judged } = judgeMonth(month.lines, budgets.get(budget)?.cap_usd ?? 0);
-      if (breach) breaches.push({ budget, period, ...judged });
+      const { breach, ...judged } = judgeMonth(month.lines, today ?? lastNamed ?? Infinity);
+      if (judged.cap_from === "ledger") lastNamed = judged.cap_usd;
+      if (breach) breaches.push({ budget, period, ...judged, cap_from: today === undefined ? "ledger" : judged.cap_from });
     }
   }
   return { ok: breaches.length === 0, periods, breaches };

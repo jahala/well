@@ -75,7 +75,7 @@ A budget with `cap_usd` 0 is for calls that cost nothing but still go through on
 | `well release --budget B --tool T --key K --why W` | frees a reservation: `not-sent`, `refused` by the provider without charge, or `reconciled` by a person who checked the bill |
 | `well status --budget B [--period 2026-10]` | shows a month's spent, held and cap, and the day's and week's spent and limit |
 | `well status --budget B --tool T --since M` | shows what one tool settled and still holds since a moment, and how many calls settled; either flag may be left out |
-| `well export [--budget B] [--period 2026-10]` | prints every settle and release of a month as the ledger holds it, one JSON line each, for a total kept elsewhere |
+| `well export [--budget B] [--period 2026-10]` | prints every settle and release of a month as the ledger holds it, one JSON line each, for a total kept elsewhere. Lines it had to skip are counted on standard error |
 | `well breaches` | lists every month whose settled spend passed its cap; it must stay empty |
 
 `--key` is the sha256 of the request's canonical form, which the client computes. An amount is a plain decimal with at most six places, from 0 to 1,000,000. A reserve refused names the limit it missed: `cap`, `cap-week`, `cap-day`, or `unsettled` for a request still open. Exit codes are 0 allowed, 1 refused, 2 a usage error and 3 a fault, such as a ledger folder that cannot be read. `--dir` names another ledger folder.

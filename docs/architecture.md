@@ -27,7 +27,8 @@ Around the ledger:
 - `src/keychain.ts`: `readSecret()`, `setSecret()` and `putSecret()`, the only code that touches the Keychain, through a `security` function passed in.
 - `src/run.ts`: `runWithSecret()`, one paid call with its secret: reserve, read, start the child, then settle, release or leave open.
 - `src/seats.ts` and `src/conductor.ts`: two sources of subscription window readings.
-- `src/cli/arguments.ts`: the arguments read into one command, pure. `src/cli/secret-line.ts`, `src/cli/seat-note.ts` and `src/cli/interrupt.ts`: a secret read from a terminal, the status line, and Ctrl-C while a child runs.
+- `src/cli/arguments.ts`: the arguments read into one command, pure. `src/cli/secret-line.ts` and `src/cli/seat-note.ts`: a secret read from a terminal, and the status line.
+- `src/interrupt.ts`: Ctrl-C while a child runs, for `well run` and `well key put`.
 - `src/cli.ts`: the command, `well`. It reads the clock, the home folder and the environment, carries out the command, prints, and sets the exit code.
 
 Beside the source:
@@ -75,7 +76,7 @@ Why: the child's standard output and error belong to the caller, and an exit cod
 
 A free budget is the exception. When the owner set the cap to 0 and the call was estimated at 0, nothing can have been charged, so a child that writes nothing settles at 0 and the request may run again. Before this, one unanswered free search stopped its caller until a person settled it by hand. A charge that was written but cannot be read still waits for a person, on every budget.
 
-Ctrl-C in a terminal reaches well and the child together. well outlives it, so a child that was charged and then interrupted is still settled.
+Ctrl-C before the child starts ends well, and nothing is sent. After that it reaches well and the child together, and well outlives it, so a child that was charged and then interrupted is still settled.
 
 Turned down: a last line on standard output, which well would have to capture and strip from the child's output, and a third file descriptor, which a shell script cannot write as easily as a file.
 
@@ -137,7 +138,7 @@ Why: when `day_usd` and `week_usd` were added, every older pinned copy refused e
 
 ### One budget's spend by tool and moment, and a month's closed lines
 
-Why: tools share a budget, and a tool that reports what one job cost had to read the ledger's files itself. `well status --tool --since` answers from the lines, because the running totals do not hold tools. `well export` prints a month's settles and releases as the ledger holds them, so spending on this machine can join a total kept elsewhere; well still makes no network call. A test checks the lines against the umbrella's `test/fixtures/ledger.schema.json`, which the other side checks too.
+Why: tools share a budget, and a tool that reports what one job cost had to read the ledger's files itself. `well status --tool --since` answers from the lines, because the running totals do not hold tools. `well export` prints a month's settles and releases as the ledger holds them, so spending on this machine can join a total kept elsewhere; well still makes no network call. When lines were skipped, both say how many, the export on standard error. A test checks the lines against the umbrella's `test/fixtures/ledger.schema.json`, which the other side checks too.
 
 ### Readers take the writers' lock
 
@@ -145,7 +146,7 @@ Why: `well status` and `well breaches` read a file a writer may be appending to.
 
 ### A breach is judged against the cap the month was spent under
 
-Why: a settle may exceed its estimate, so spend can pass a cap even when every reservation fit; `well breaches` counts those months, and the bed's metric is that count, which must be zero. The budgets file holds only the cap in force now, so a cap the owner changed later would move the line for every earlier month. Each reserve line now carries `cap_usd`, the cap it was decided under, and a month breaches when its settled spend passes the highest cap its reserves carry. A budget the owner has since removed is still judged, because its ledger is still there. A month written before reserves carried the cap is judged against today's cap, and `well breaches` names which cap it used: `ledger` or `budgets`. The rule came from the umbrella's vector (jahala/plotplot PR 170), as every change to the rule must.
+Why: a settle may exceed its estimate, so spend can pass a cap even when every reservation fit; `well breaches` counts those months, and the bed's metric is that count, which must be zero. The budgets file holds only the cap in force now, so a cap the owner changed later would move the line for every earlier month. Each reserve line now carries `cap_usd`, the cap it was decided under, and a month breaches when its settled spend passes the highest cap its reserves carry. A budget the owner has since removed is still judged, because its ledger is still there; a month of it that carries no cap is judged by the last cap its ledger names. A month written before reserves carried the cap is judged against today's cap, and `well breaches` names which cap it used: `ledger` or `budgets`. The rule came from the umbrella's vector (jahala/plotplot PR 170), as every change to the rule must.
 
 Turned down: judging every month against today's cap, which let a raised cap hide an old breach.
 

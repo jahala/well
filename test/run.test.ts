@@ -6,6 +6,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { open } from "node:fs/promises";
 import path from "node:path";
 import { systemSecurity, type Security } from "../src/keychain.ts";
 import { runWithSecret, type RunRequest } from "../src/run.ts";
@@ -37,7 +38,7 @@ const child = [
   "const { execFileSync } = require('node:child_process');",
   "const [out, charge, code] = process.argv.slice(1);",
   "fs.writeFileSync(out + '/seen', createHash('sha256').update(process.env.JUDGE_KEY ?? '').digest('hex'));",
-  "fs.writeFileSync(out + '/ps', execFileSync('ps', ['-axww', '-o', 'args='], { encoding: 'utf8' }));",
+  "fs.writeFileSync(out + '/ps', execFileSync('ps', ['-axww', '-o', 'args='], { encoding: 'utf8', maxBuffer: 1 << 28 }));",
   "if (charge !== 'none') fs.writeFileSync(process.env.WELL_CHARGE, charge);",
   "process.exit(Number(code));",
 ].join("\n");
@@ -64,7 +65,7 @@ function wellRun(p: Place, opts: { key?: string; estimate?: string; secret?: str
   ];
   const ran = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", env: { ...process.env, TMPDIR: p.tmp } });
   const lines = ran.stderr.split("\n").filter(Boolean);
-  assert.equal(lines.length, 1, `well run writes one report line on stderr: ${ran.stderr}`);
+  assert.equal(lines.length, 1, `well run writes one report line on stderr, not ${lines.length}`);
   return { exit: ran.status, stdout: ran.stdout, stderr: ran.stderr, report: JSON.parse(lines[0] ?? "") as Record<string, unknown> };
 }
 
@@ -212,7 +213,11 @@ test("a call that reports nothing settles at zero on a free budget, and nowhere 
   setBudgets(p.dir, { judge: unpaced(1) });
   const paid = wellRun(p, { key: key("c"), charge: "none", estimate: "0" });
   assert.deepEqual(paid.report, { ok: false, exit: 0, reason: "unreported" }, "an estimate of zero on a paid budget is not proof that nothing was charged");
-  assert.deepEqual(ledgerLines(p.dir).map((l) => [l.key[0], l.event, l.usd]), [["a", "reserve", 0], ["a", "settle", 0], ["a", "reserve", 0], ["a", "settle", 0], ["b", "reserve", 0], ["c", "reserve", 0]]);
+  setBudgets(p.dir, { judge: unpaced(1) });
+  const stopping = `require('node:fs').writeFileSync(${JSON.stringify(path.join(p.dir, "budgets.json"))}, ${JSON.stringify(JSON.stringify({ judge: unpaced(0) }))})`;
+  const stopped = runWithSecret({ ...request(p, "d"), estimate: 0, args: ["-e", stopping] }, { security: systemSecurity, now: () => new Date().toISOString(), scratch: p.tmp, environment: process.env });
+  assert.deepEqual(stopped.report, { ok: false, exit: 0, reason: "unreported" }, "a cap set to zero while a paid call runs does not make that call free");
+  assert.deepEqual(ledgerLines(p.dir).filter((l) => l.key !== key("d")).map((l) => [l.key[0], l.event, l.usd]), [["a", "reserve", 0], ["a", "settle", 0], ["a", "reserve", 0], ["a", "settle", 0], ["b", "reserve", 0], ["c", "reserve", 0]]);
 });
 
 test("Ctrl-C ends the child, and well still settles what the child was charged", { timeout: 60_000 }, async (t) => {
@@ -230,4 +235,25 @@ test("Ctrl-C ends the child, and well still settles what the child was charged",
   assert.deepEqual(JSON.parse(said), { ok: true, exit: 130, event: "settle", usd: 0.018 });
   assert.deepEqual(ledgerLines(p.dir).map((l) => l.event), ["reserve", "settle"]);
   assert.deepEqual(readdirSync(p.tmp), [], "well removes its own scratch folder");
+});
+
+test("Ctrl-C before the child starts cancels the call, and nothing is sent or reserved", { timeout: 60_000 }, async (t) => {
+  const p = place(t);
+  store(p.kc, "well-test/judge", "made-up-cancelled");
+  // The budgets file is a pipe: opening it to write returns once well has opened it to read, so the
+  // signal arrives while well is certainly running and has not yet reserved.
+  const budgets = path.join(p.dir, "budgets.json");
+  rmSync(budgets);
+  assert.equal(spawnSync("/usr/bin/mkfifo", [budgets]).status, 0);
+  const args = ["run", "--dir", p.dir, "--keychain", p.kc, "--budget", "judge", "--tool", "test", "--key", key("a"), "--estimate", "0.02", "--secret", "well-test/judge", "--env", "JUDGE_KEY", "--", process.execPath, "-e", child, p.out, "0.018", "0"];
+  const ran = spawn(process.execPath, [cli, ...args], { stdio: "ignore", env: { ...process.env, TMPDIR: p.tmp } });
+  t.after(() => ran.kill("SIGKILL"));
+  const ended = once(ran, "close", { signal: AbortSignal.timeout(30_000) });
+  const pipe = await open(budgets, "w");
+  ran.kill("SIGINT");
+  // Were the signal ignored, well would go on waiting for the budget.
+  assert.deepEqual(await ended, [null, "SIGINT"], "well ends by the signal");
+  await pipe.close();
+  assert.equal(existsSync(path.join(p.out, "seen")), false, "the child never started");
+  assert.deepEqual(ledgerLines(p.dir), []);
 });

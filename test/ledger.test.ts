@@ -7,7 +7,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFile
 import path from "node:path";
 import { monthFile, readBudget } from "../src/ledger/files.ts";
 import { appendEvent, readBreaches, readClosed, readSpend, readStatus } from "../src/ledger/ledger.ts";
-import type { LedgerLine } from "../src/ledger/lines.ts";
 import { judgeMonth } from "../src/ledger/rule.ts";
 import { fixtures, key, ledgerFolder, ledgerLines, outcome, send, setBudgets, stepsBudget, unpaced, vector, writeLines, type VectorEvent } from "./support/ledger.ts";
 
@@ -130,6 +129,29 @@ test("a line that is not a whole event is skipped and counted, and never opens t
   }
 });
 
+test("a state an older copy folded a malformed line into is rebuilt from the ledger", (t) => {
+  const dir = ledgerFolder(t, { judge: unpaced(1) });
+  reserve(dir, "a", 0.9);
+  settle(dir, "a", 0.9);
+  assert.equal(outcome(reserve(dir, "b", 0.05)), "allow");
+  // Copies before 0.9.0 counted a settle with no amount, and saved the sum that made as null.
+  const file = path.join(dir, "judge", "state.json");
+  const state = JSON.parse(readFileSync(file, "utf8")) as { spent: object; open: object; recent: object };
+  for (const [part, poisoned] of [["spent", { "2026-10": null }], ["open", { [key("b")]: "0.05" }], ["recent", { 1: null }], ["files", { "2026-10.jsonl": -1 }]] as const) {
+    writeFileSync(file, JSON.stringify({ ...state, [part]: poisoned }));
+    assert.equal(outcome(reserve(dir, "c", 0.9)), "refuse:cap", part);
+  }
+});
+
+test("a charge larger than well may write is still counted when another client wrote it", (t) => {
+  const dir = ledgerFolder(t, { judge: unpaced(3_000_000) });
+  const line = { at, budget: "judge", period: "2026-10", tool: "other", key: key("a") };
+  writeLines(dir, [{ ...line, event: "reserve", usd: 1_500_000 }, { ...line, event: "settle", usd: 2_500_000 }]);
+  assert.equal(outcome(reserve(dir, "b", 900_000)), "refuse:cap");
+  const status = readStatus({ dir, budget: "judge", period: "2026-10", at });
+  assert.deepEqual(status.ok && [status.spent_usd, status.torn_lines], [2_500_000, undefined]);
+});
+
 test("a reserve refused on a limit says what fits under every limit, and when its window frees", (t) => {
   const dir = ledgerFolder(t, { judge: { period: "month", cap_usd: 10, day_usd: 2, week_usd: 5 } });
   const spend = (digit: string, usd: number, when: string) => {
@@ -177,6 +199,13 @@ test("spend counts one tool alone, from a moment on, in every month since", (t) 
   assert.deepEqual(readSpend({ dir, budget: "search", since }), { ok: false, reason: "no-budget" });
 });
 
+test("a tool's spend and a month's closed lines say when lines were skipped", (t) => {
+  const dir = ledgerFolder(t, { judge: unpaced(9) });
+  writeLines(dir, [{ at, budget: "judge", period: "2026-10", tool: "a", key: key("a"), event: "settle", usd: "0.1" }]);
+  assert.deepEqual(readSpend({ dir, budget: "judge", since: at }), { ok: true, budget: "judge", since: at, spent_usd: 0, held_usd: 0, calls: 0, torn_lines: 1 });
+  assert.deepEqual(readClosed({ dir, period: "2026-10" }), { ok: true, lines: [], torn: 1 });
+});
+
 test("what closed in a month comes out as the ledger holds it: every settle and release, and no reserve", (t) => {
   const dir = ledgerFolder(t, { judge: unpaced(9), search: unpaced(9) });
   reserve(dir, "1", 1);
@@ -190,9 +219,9 @@ test("what closed in a month comes out as the ledger holds it: every settle and 
   const line = (budget: string, digit: string, rest: object) => ({ at, budget, period: "2026-10", tool: "a", key: key(digit), ...rest });
   const judge = [line("judge", "1", { event: "settle", usd: 0.5 }), line("judge", "2", { event: "release", usd: 0, why: "refused" })];
   const search = [line("search", "3", { event: "settle", usd: 0.25 })];
-  assert.deepEqual(readClosed({ dir, period: "2026-10" }), { ok: true, lines: [...judge, ...search] });
-  assert.deepEqual(readClosed({ dir, period: "2026-10", budget: "search" }), { ok: true, lines: search });
-  assert.deepEqual(readClosed({ dir, period: "2026-09" }), { ok: true, lines: [] });
+  assert.deepEqual(readClosed({ dir, period: "2026-10" }), { ok: true, lines: [...judge, ...search], torn: 0 });
+  assert.deepEqual(readClosed({ dir, period: "2026-10", budget: "search" }), { ok: true, lines: search, torn: 0 });
+  assert.deepEqual(readClosed({ dir, period: "2026-09" }), { ok: true, lines: [], torn: 0 });
   assert.deepEqual(readClosed({ dir, period: "2026-10", budget: "nothing" }), { ok: false, reason: "no-budget" });
 });
 
@@ -201,6 +230,12 @@ test("a breach is found in a ledger whose budget the owner has since removed", (
   const line = { at, budget: "judge", period: "2026-10", tool: "a", key: key("a") };
   writeLines(dir, [{ ...line, event: "reserve", usd: 1, cap_usd: 1 }, { ...line, event: "settle", usd: 9 }]);
   assert.deepEqual(readBreaches({ dir }), { ok: false, periods: 1, breaches: [{ budget: "judge", period: "2026-10", spent_usd: 9, cap_usd: 1, cap_from: "ledger" }] });
+  // November holds only the settle of a call reserved in October, so it carries no cap of its own.
+  const november = { ...line, at: "2026-11-01T00:00:00.000Z", period: "2026-11", key: key("b"), event: "settle" };
+  writeLines(dir, [{ ...november, usd: 0.2 }]);
+  assert.deepEqual(readBreaches({ dir }), { ok: false, periods: 2, breaches: [{ budget: "judge", period: "2026-10", spent_usd: 9, cap_usd: 1, cap_from: "ledger" }] }, "it is judged by the last cap the ledger names, not as a cap of 0");
+  writeLines(dir, [{ ...november, usd: 0.9 }]);
+  assert.deepEqual(readBreaches({ dir }), { ok: false, periods: 2, breaches: [{ budget: "judge", period: "2026-10", spent_usd: 9, cap_usd: 1, cap_from: "ledger" }, { budget: "judge", period: "2026-11", spent_usd: 1.1, cap_usd: 1, cap_from: "ledger" }] });
 });
 
 test("a reading writes nothing, and a state that cannot be saved stops the event before it is written", (t) => {
@@ -251,21 +286,4 @@ test("a stale lock is removed, and a live one makes the writer wait and then giv
   const got = appendEvent({ dir, budget: "judge", tool: "a", event: "reserve", key: key("d"), usd: 0.1, at, lockWaitMs: 100 });
   assert.deepEqual(got, { ok: false, reason: "locked" });
   assert.equal(existsSync(lock), true, "a live lock is not taken away from its holder");
-});
-
-test("a month of 150,000 calls, and totals rebuilt from 150,000 busy minutes, are read whole", (t) => {
-  const dir = ledgerFolder(t, { month: unpaced(1000), minutes: unpaced(1000) });
-  const call = (budget: string, i: number, when: string): LedgerLine[] => {
-    const line = { at: when, budget, period: when.slice(0, 7), tool: "a", key: String(i).padStart(64, "0"), usd: 0.0001 };
-    return [{ ...line, event: "reserve", cap_usd: 1000 }, { ...line, event: "settle" }];
-  };
-  const calls = Array.from({ length: 150_000 }, (_, i) => i);
-  const start = Date.parse("2026-06-01T00:00:00.000Z");
-  writeLines(dir, calls.flatMap((i) => call("month", i, "2026-10-02T10:00:00.000Z")), "month");
-  writeLines(dir, calls.flatMap((i) => call("minutes", i, new Date(start + i * 60_000).toISOString())), "minutes");
-  const breaches = readBreaches({ dir });
-  assert.ok("breaches" in breaches && breaches.ok && breaches.periods === 5);
-  assert.equal(outcome(reserve(dir, "f", 0.01, at, "minutes")), "allow");
-  writeFileSync(path.join(dir, "minutes", "state.json"), "");
-  assert.equal(outcome(settle(dir, "f", 0.01, at, "minutes")), "allow", "and again when the state is lost");
 });

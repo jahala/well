@@ -9,8 +9,11 @@ export const micro = (usd: number): number => Math.round(usd * 1e6);
 /** Millionths as dollars. */
 export const dollars = (micros: number): number => micros / 1e6;
 
-/** An amount the ledger can hold exactly enough to count. */
-export const holdable = (usd: unknown): usd is number => typeof usd === "number" && usd >= 0 && usd <= MAX_USD;
+/** An amount a reader counts: the contract sets no most, so another client may have written more than MAX_USD. */
+export const countable = (value: unknown): value is number => typeof value === "number" && value >= 0 && Number.isFinite(value);
+
+/** An amount well itself may write. */
+export const holdable = (usd: number): boolean => countable(usd) && usd <= MAX_USD;
 
 /**
  * Dollars written as a plain decimal with at most six places, the millionths the ledger counts, and

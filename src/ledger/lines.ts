@@ -1,6 +1,6 @@
 // One ledger line: its shape (jahala/plotplot:contracts/ledger.schema.json), what a client may write,
 // and what a reader accepts. Everything here is pure.
-import { holdable, MAX_USD } from "./money.ts";
+import { countable, holdable, MAX_USD } from "./money.ts";
 
 const EVENT_KINDS = ["reserve", "settle", "release"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
@@ -61,7 +61,7 @@ function isEvent(value: unknown): value is LedgerLine {
   return (
     EVENT_KINDS.some((kind) => kind === line.event) &&
     typeof line.key === "string" &&
-    holdable(line.usd) &&
+    countable(line.usd) &&
     typeof line.at === "string" &&
     !Number.isNaN(Date.parse(line.at))
   );

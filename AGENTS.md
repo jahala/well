@@ -21,7 +21,7 @@ well is not:
 |---|---|---|
 | core | `src/ledger/money.ts`, `src/ledger/lines.ts`, `src/ledger/budgets.ts`, `src/ledger/rule.ts`: amounts, the ledger line, the owner's budgets, and `decide()`, the rule. Pure | nothing |
 | io | `src/ledger/lock.ts`, `src/ledger/files.ts`, `src/ledger/totals.ts`, and `src/ledger/ledger.ts` with what a client calls: `appendEvent()`, `readStatus()`, `readSpend()`, `readClosed()`, `readBreaches()` | core |
-| keys | `src/keychain.ts`: `readSecret()`, `setSecret()`, `putSecret()`, the Keychain through `/usr/bin/security`, passed in; `src/run.ts`: `runWithSecret()`, one paid call | io |
+| keys | `src/keychain.ts`: `readSecret()`, `setSecret()`, `putSecret()`, the Keychain through `/usr/bin/security`, passed in; `src/run.ts`: `runWithSecret()`, one paid call; `src/interrupt.ts`: Ctrl-C while a child runs | io |
 | seats | `src/seats.ts`: the readings `well seat note` logs; `src/conductor.ts`: the readings the Conductor app stores | io |
 | command | `src/cli/arguments.ts`: the arguments, read into one command, pure; `src/cli.ts`: the clock, the home folder and the environment, one JSON line out, and the exit code: 0 allowed, 1 refused (a Keychain failure included), 2 usage error, 3 a fault: the folder could not be read or written, or a read was locked out | all |
 
