@@ -20,7 +20,7 @@ $ well status --budget judge
 {"ok":true,"budget":"judge","period":"2026-11","spent_usd":0.018,"held_usd":0,"cap_usd":20,"day":{"spent_usd":0.018,"limit_usd":4},"week":{"spent_usd":0.018,"limit_usd":10}}
 ```
 
-The second reserve is refused because the first is still open: its call may have been charged, so the same request waits until it settles. Every call prints one line of JSON and exits 0 when allowed, so a caller sends only on exit 0.
+The second reserve is refused because the first is still open: its call may have been charged, so the same request waits until it settles. A call prints one line of JSON and exits 0 when allowed, so a caller sends only on exit 0.
 
 ## Why
 
@@ -55,12 +55,16 @@ The owner sets each budget in `~/.local/share/well/budgets.json`:
 {"judge": {"period": "month", "cap_usd": 20, "day_usd": 4, "week_usd": 10}}
 ```
 
-A reserve must fit the month, the week and the day. The day is the 1,440 minutes up to the reserve, and the week the 10,080 minutes, so no midnight lets two days of spending through at once. `day_usd` and `week_usd` are optional; without them a day is the cap times 3/30 and a week the cap times 1.5/4. A budgets file in any other shape stops every spender with a named error, because a limit that is silently ignored never holds.
+A reserve must fit the month, the week and the day. The day is the 1,440 minutes up to the reserve, and the week the 10,080 minutes, so no midnight lets two days of spending through at once. `day_usd` and `week_usd` are optional; without them a day is the cap times 3/30 and a week the cap times 1.5/4. A budgets file in any other shape stops every spender with a named error, because a limit that is silently ignored never holds. The file may name its shape, `"format": "well-budgets/2"`, so a copy of well that is older or newer than the file says which of the two to update.
 
 ```
 $ well reserve --budget judge --tool my-tool --key "$other" --usd 4.5
-{"ok":false,"reason":"cap-day"}
+{"ok":false,"reason":"cap-day","fits_usd":3.982,"frees_at":"2026-11-06T09:12:00.000Z"}
 ```
+
+A reserve refused on a limit says how much would fit now, under the month, the week and the day together, and when the oldest charge leaves the day or the week it missed.
+
+A budget with `cap_usd` 0 is for calls that cost nothing but still go through one door, such as a rate-limited free API.
 
 ## Spending through well
 
@@ -69,7 +73,9 @@ $ well reserve --budget judge --tool my-tool --key "$other" --usd 4.5
 | `well reserve --budget B --tool T --key K --usd N` | holds an estimate before a call |
 | `well settle --budget B --tool T --key K --usd N` | records what the call was charged |
 | `well release --budget B --tool T --key K --why W` | frees a reservation: `not-sent`, `refused` by the provider without charge, or `reconciled` by a person who checked the bill |
-| `well status --budget B` | shows the month's spent, held and cap, and the day's and week's spent and limit |
+| `well status --budget B [--period 2026-10]` | shows a month's spent, held and cap, and the day's and week's spent and limit |
+| `well status --budget B --tool T --since M` | shows what one tool settled and still holds since a moment, and how many calls settled; either flag may be left out |
+| `well export [--budget B] [--period 2026-10]` | prints every settle and release of a month as the ledger holds it, one JSON line each, for a total kept elsewhere |
 | `well breaches` | lists every month whose settled spend passed its cap; it must stay empty |
 
 `--key` is the sha256 of the request's canonical form, which the client computes. An amount is a plain decimal with at most six places, from 0 to 1,000,000. A reserve refused names the limit it missed: `cap`, `cap-week`, `cap-day`, or `unsettled` for a request still open. Exit codes are 0 allowed, 1 refused, 2 a usage error and 3 a fault, such as a ledger folder that cannot be read. `--dir` names another ledger folder.
@@ -83,18 +89,28 @@ well run --budget judge --tool my-tool --key "$key" --estimate 0.02 \
   --secret api.example.com/judge --env EXAMPLE_API_KEY -- my-tool call
 ```
 
-The command writes what it was charged, such as `0.018`, to the file named in `WELL_CHARGE`, or `not-sent` or `refused`, and well settles or releases. A command that writes nothing leaves the reservation open, because the call may have been charged.
+The command writes what it was charged, such as `0.018`, to the file named in `WELL_CHARGE`, or `not-sent` or `refused`, and well settles or releases. A command that writes nothing leaves the reservation open, because the call may have been charged. On a budget with a cap of 0, a call estimated at 0 settles at 0 instead.
 
-`well key set <service/account>` stores a generated secret, and `well key put <service/account>` stores one a provider issued, read from standard input with echo off. Neither ever takes a secret as an argument, prints one, or replaces one that exists.
+`well key set <service/account>` stores a generated secret, and `well key put <service/account>` stores one a provider issued, read from standard input with echo off. Neither ever takes a secret as an argument, prints one, or replaces one that exists. `--keychain` names another keychain file, for these and for `well run`.
 
 This is a convention between cooperating programs, not a lock: any program running as the same user can read a Keychain item well stored.
 
+## Subscription windows
+
+`well seat note` keeps a log of how full a Claude subscription's usage windows are. Set it as the status line in Claude Code's `settings.json`:
+
+```json
+{"statusLine": {"type": "command", "command": "well seat note"}}
+```
+
+Each time a session's reading changes, it adds a line to `~/.local/share/well/seats/claude/<date>.jsonl`, and the session shows `5h 16% (resets 23:30) · 7d 14%`. well does not limit anything by these readings yet.
+
 ## Use the library
 
-A TypeScript client may carry `src/ledger.ts` and call it around each paid call:
+A TypeScript client may carry the folder `src/ledger/` and call it around each paid call:
 
 ```ts
-import { appendEvent } from "./ledger.ts";
+import { appendEvent } from "./ledger/ledger.ts";
 
 const held = appendEvent({ dir, budget: "judge", tool: "my-tool", event: "reserve", key, usd: estimate, at: new Date().toISOString() });
 if (!held.ok) throw new Error(`refused: ${held.reason}`);

@@ -22,3 +22,8 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    # The types follow the oldest Node well runs on (package.json, engines), so code cannot use what
+    # Node 24 lacks.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]

@@ -1,15 +1,20 @@
 name: CI
 
+# Every pull request runs, whatever branch it targets, so a stacked one is checked before it is
+# retargeted.
 on:
   push:
     branches: [master]
   pull_request:
-    branches: [master]
 
 permissions:
   contents: read
 
-# Jobs run on GitHub's macOS runners: the keys tests need /usr/bin/security and
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The check and map jobs run on GitHub's macOS runners: the keys tests need /usr/bin/security and
 # /usr/bin/python3. A public repository must never run a stranger's pull request on
 # a maintainer's machine, so self-hosted runners are opt-in only, through the
 # repository variable CI_RUNS_ON, which stays unset while the repository is public
@@ -20,6 +25,7 @@ jobs:
   # scripts/test.ts, which also fails when a run leaves files behind.
   check:
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"macos-latest"') }}
+    timeout-minutes: 15
     steps:
       - run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       # The whole history, because test/manifest.test.ts checks that the commit garden.json's
@@ -27,49 +33,45 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
       - run: npm ci
       - run: npm run check
-      # The rule's home is the umbrella's vector; the copy here must be byte for byte the
-      # same as the umbrella's at the commit test/fixtures/ledger-vector.pin names.
-      - name: Compare the vector with the umbrella
-        run: |
-          commit="$(grep -oE 'at [0-9a-f]{7,40}' test/fixtures/ledger-vector.pin | head -1 | cut -d' ' -f2)"
-          curl -fsSL --max-time 30 "https://raw.githubusercontent.com/jahala/plotplot/${commit}/contracts/fixtures/ledger/vector.json" -o "$RUNNER_TEMP/umbrella-vector.json"
-          cmp test/fixtures/ledger-vector.json "$RUNNER_TEMP/umbrella-vector.json"
-          curl -fsSL --max-time 30 "https://raw.githubusercontent.com/jahala/plotplot/${commit}/contracts/fixtures/ledger/lock.json" -o "$RUNNER_TEMP/umbrella-lock.json"
-          cmp test/fixtures/ledger-lock.json "$RUNNER_TEMP/umbrella-lock.json"
-      # garden.json is validated against a copy of the umbrella's manifest schema, which must be
-      # byte for byte the umbrella's at the commit test/fixtures/manifest.schema.pin names.
-      - name: Compare the manifest schema with the umbrella
-        run: |
-          commit="$(grep -oE 'at [0-9a-f]{7,40}' test/fixtures/manifest.schema.pin | head -1 | cut -d' ' -f2)"
-          curl -fsSL --max-time 30 "https://raw.githubusercontent.com/jahala/plotplot/${commit}/contracts/manifest.schema.json" -o "$RUNNER_TEMP/umbrella-manifest.schema.json"
-          cmp test/fixtures/manifest.schema.json "$RUNNER_TEMP/umbrella-manifest.schema.json"
+      # The rule's home is the umbrella's vector, and the schemas are the umbrella's too: each copy
+      # here must be byte for byte the umbrella's at the commit test/fixtures/umbrella.json names.
+      - run: node scripts/compare-umbrella.ts
 
-  # The map lint, with tend2 built from jahala/tend at the pinned commit.
+  # The workflow itself, its shell steps included: actionlint's image carries shellcheck.
+  workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm --volume "$PWD:/repo:ro" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
+  # The map lint, with tend built from jahala/tend at the pinned commit.
   # jahala/tend is private, so the checkout reads it with a read-only deploy key,
-  # which a pull request from a fork cannot see; the map lint runs on pushes and on
-  # this repository's own branches.
+  # which neither a pull request from a fork nor one from Dependabot can see; the map
+  # lint runs on pushes and on this repository's own branches.
   map:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"macos-latest"') }}
+    timeout-minutes: 15
     steps:
       - run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jahala/tend
-          ref: c17ed38d7a89937501fc6b16fe8707c428482b2b
+          ref: 4e88aee8ddca23fb9ffa969e240f2864e2298dad
           ssh-key: ${{ secrets.TEND_DEPLOY_KEY }}
           path: .tend
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-      - name: Build tend2
+      - name: Build tend
         run: npm ci && npm run build
         working-directory: .tend
       - name: Lint the map
-        run: node .tend/dist/cli.js lint --strict docs/tend2
+        run: node .tend/dist/cli.js lint --strict docs/tend

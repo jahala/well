@@ -6,24 +6,26 @@
 <link rel="stylesheet" href="loop.css">
 <body>
 <script type="text/markdown" id="loop">
-# well: one door for every call that costs money or needs a key
-**Goal.** Every program the owner runs spends through one shared ledger: it reserves the estimate before a paid call, is refused when the owner's budget would be passed by everything spent and held, settles what was charged, and never resends a call that may already have been charged. The bet holds if the clients that spend on one budget together never pass its cap over a month, and if the month's ledger matches the provider's bill within the size of one call.
+# One door for every paid call and every key
+**Goal.** Every program the owner runs spends through one shared ledger that holds the owner's budget across all of them, and never sends again a call that may already have been charged.
 
-**Who.** [The owner](the-owner.tend2.html), whose tools spend money on their own.
+**Who.** [The owner](the-owner.tend.html), whose tools spend money on their own.
 
 **Pain.** Each tool keeps its own cap, so each stays under it while together they overspend. A call that timed out may have been charged, and a naive retry pays twice. Keys sit in environment variables and files where agents can read and print them.
 
 ## How well works
-The [ledger](ledger.tend2.html) is the first part: one append-only file per budget per month, a directory as the lock, and a rule written once as a test vector in the umbrella that every client passes. The [command](command.tend2.html) is the second, so a client in any language calls well instead of carrying the library. [Keys](keys.tend2.html) are the third, so well is the one door a cooperating client asks for a secret. [Seats](seats.tend2.html), planned, would budget the shared agent window the way the ledger budgets money.
+The [ledger](ledger.tend.html) is the first part: one append-only file per budget per month, a directory as the lock, and a rule written once as a test vector in the umbrella that every client passes. The [command](command.tend.html) is the second, so a client in any language calls well instead of carrying the library. [Keys](keys.tend.html) are the third, so well is the one door a cooperating client asks for a secret. [Seats](seats.tend.html), planned, would budget the shared agent window the way the ledger budgets money.
 
 well is a library and a command over files, never a proxy or a server.
 
+## Why it exists
+The bet holds if the clients that spend on one budget together never pass its cap over a month, and if the month's ledger matches the provider's bill within the size of one call.
+
 ## Tests
 - [ ] (human) the goal above states the real bet, not a placeholder
-- [ ] (code) the suite runs, counts at least one test, and fails when a run leaves a file behind · scripts/test.ts · reads: test/
+- [ ] (code) a run of the suite fails when it leaves a file behind, and names the file · test/runner.test.ts · reads: scripts/
 - [ ] (code) the core page holds at most 150 lines, the instruction file imports it, and every path the core page, architecture and engineering pages cite resolves · test/references.test.ts · reads: AGENTS.md, CLAUDE.md, docs/
 - [ ] (code) no file this repository wrote carries an em dash · test/hard-limits.test.ts
-- [x] (code) the bed page's lede is the README's lead paragraph, and its proof band carries the package's version, its runtime dependencies and the core page's invariants · test/page.test.ts · reads: index.html, README.md, package.json, AGENTS.md @399836efcb1908 · by cli
 
 ## Children
 - #ledger
@@ -42,5 +44,7 @@ well is a library and a command over files, never a proxy or a server.
 - 2026-11-04 the test gaps closed: rounding to the millionth pinned, the same key in two budgets, the runner shown to fail a leftover, and every test refusing to start without WELL_TMP, so tend2 verify now runs through scripts/test.ts and its leftover check
 - 2026-11-04 the layer rules are held by a test: no clock, environment, home or temporary-folder read outside the command but the lock's named three, and each module imports only its layers. It failed first on `well run` reading the environment itself, which the command now passes in; an import the ledger may not have made it fail again
 - 2026-11-05 the bed page landed as index.html, from plotplot v1.11.0's reference, unpublished until the owner opens the repository; its lede and the README's lead are one text, held by test/page.test.ts, which failed first on the old README lead
+- 2026-12-24 the page moved to plotplot.ai/well/ on the owner's word, so index.html, its test and the brand pin are gone from here
+- 2026-12-24 audited whole (docs/reviews/2026-12-24-whole-repository-audit.md) and refactored; the map converted to tend's names
 </script>
 <script src="loop.js"></script>

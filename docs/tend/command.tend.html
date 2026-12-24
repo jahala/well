@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>command · well</title>
+<link rel="stylesheet" href="loop.css">
+<body>
+<script type="text/markdown" id="loop">
+# Reserve, settle and release from any language
+**Goal.** A client in any language spends through the ledger by calling one command that prints one JSON line and answers by its exit code, so the rule has one implementation.
+
+## Why it exists
+`well reserve`, `well settle` and `well release` spend. `well status` shows what a budget, or one tool on it, spent and holds. `well export` prints a month's closed lines. `well breaches` counts the months whose spend passed the cap, which must stay zero. A client gates on the exit code: 0 allowed, 1 refused, 2 a usage error, 3 a fault.
+
+## Tests
+- [x] (code) the command's answers equal the library's on every step of the vector, run as a child process against real files, and it writes the same ledger · test/command-vector.test.ts @606c783f91131a · by cli
+- [x] (code) status sums match the ledger, and hold a reservation still open from the month before · test/command.test.ts @4ffcbf6f91131a · by cli
+- [x] (code) a usage error exits 2 and writes nothing; with no budget every command refuses with exit 1 and writes nothing · test/command.test.ts @ad6e903f91131a · by cli
+- [x] (code) breaches names every month whose settled spend passed its cap, and is zero when none did · test/command.test.ts @ef5eaa2f91131a · by cli
+- [x] (code) garden.json is a bed's manifest, valid against the umbrella's schema, and its command, metric and install pin are true of this tree · test/manifest.test.ts · reads: garden.json, package.json, test/fixtures/ @e3d44868ac3576 · by cli
+- [ ] (code) every command's arguments read into its own values, and every usage error names what is wrong, without touching a file · test/arguments.test.ts
+- [ ] (code) status says what one tool settled and holds since a moment, and how many calls settled, in every month since · test/ledger.test.ts
+- [ ] (code) export prints one line per settle and release of a month, each valid by the umbrella's ledger schema · test/command.test.ts · reads: test/fixtures/
+
+## Needs
+- #ledger
+
+## For
+- #the-owner
+
+## Tried
+- 2026-10-27 planned, not built
+- 2026-10-26 built on cape-town's order: the five checks were written first and failed for want of the command, then passed. The command matches the library on all 14 steps of the vector and writes a byte-identical ledger. Exit 3 was added for a ledger folder that cannot be read, so an I/O failure never reads as a refusal. `well run` moved to the keys loop. Installing a copy fails because Node will not strip types under node_modules, so well installs from a clone (docs/architecture.md)
+- 2026-12-24 the arguments became a pure module: one check per flag, one entry per command, `seat note` among them. Its 60 usage errors are now checked without starting a process, and an unhandled command fails the type check
+- 2026-12-24 `--tool`, `--since` and `well export` added, so no client reads the ledger's files itself. Budget and tool names are held to the umbrella's schema, which well could break before; every line of the owner's ledger already met it
+</script>
+<script src="loop.js"></script>
