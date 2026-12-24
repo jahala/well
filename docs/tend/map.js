@@ -746,9 +746,9 @@ window.tendMap = {
           "who": null,
           "evidence": null,
           "reads": [],
-          "state": "open",
-          "stamp": null,
-          "principal": null
+          "state": "pass",
+          "stamp": "822bde21ede316",
+          "principal": "chat"
         },
         {
           "id": "c2",
@@ -813,19 +813,21 @@ window.tendMap = {
         "2026-11-05 the bed page landed as index.html, from plotplot v1.11.0's reference, unpublished until the owner opens the repository; its lede and the README's lead are one text, held by test/page.test.ts, which failed first on the old README lead",
         "2026-12-24 the page moved to plotplot.ai/well/ on the owner's word, so index.html, its test and the brand pin are gone from here",
         "2026-12-24 audited whole (docs/reviews/2026-12-24-whole-repository-audit.md) and refactored; the map converted to tend's names",
-        "2026-12-24 the references check read all of docs/, the map included, so a stamp earned on any other page made it stale; it now reads the two pages its claim names"
+        "2026-12-24 the references check read all of docs/, the map included, so a stamp earned on any other page made it stale; it now reads the two pages its claim names",
+        "2026-12-24 human: approved c1 in chat — \"yes\"",
+        "2026-12-24 the owner approved the goal in chat, answering 'yes' to: Is this still the goal of well: \"the clients that spend on one budget together never pass its cap\"?"
       ],
       "releases": null,
       "release": null,
-      "state": "needs-you",
+      "state": "done",
       "proof": {
         "from": [
           "well"
         ],
-        "pass": 3,
+        "pass": 4,
         "claimed": 0,
         "fail": 0,
-        "human": 1,
+        "human": 0,
         "open": 0
       },
       "capture": null
