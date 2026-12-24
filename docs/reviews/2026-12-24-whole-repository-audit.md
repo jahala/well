@@ -10,7 +10,7 @@ well is on track: the rule is right, it is tested against a contract other clien
 
 | | Before | After |
 |---|---|---|
-| Tests | 82, all passing, none skipped, none ever deleted | see `npm test`; every earlier check kept, but those of the retired page |
+| Tests | 82, all passing, none skipped, none ever deleted | 99, all passing, none skipped; every earlier check kept, but those of the retired page |
 | CI on master | green; the map job failed on every Dependabot pull request | green; that job is skipped where its key is not available |
 | Largest source file | 600 lines holding the rule, files, lock, totals and operations | the rule is pure, in a module of its own, held by a test |
 | Known vulnerable packages | 0 | 0 |

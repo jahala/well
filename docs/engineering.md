@@ -13,14 +13,14 @@
 
 ## Which tests run when
 
-| When | Command |
-|---|---|
-| after each edit | `npm run typecheck` |
-| while working on a part | `node scripts/test.ts test/<part>.test.ts` |
-| before a pull request, and in CI on every one | `npm run check` |
-| in CI only, because it needs the network | `node scripts/compare-umbrella.ts` |
+| When | Command | Time |
+|---|---|---|
+| after each edit | `npm run typecheck` | 2 s |
+| while working on a part | `node scripts/test.ts test/<part>.test.ts` | the slowest single test, on the lock, takes 16 s |
+| before a pull request, and in CI on every one | `npm run check` | 41 s |
+| in CI only, because it needs the network | `node scripts/compare-umbrella.ts` | under 1 s |
 
-Test files run at the same time, so a slow file is split by subject before a check is cut.
+The times are from CI on 2026-12-24, on GitHub's macOS runner with 99 tests; a busy Mac takes several times longer. Test files run at the same time, so a slow file is split by subject before a check is cut.
 
 ## Where CI runs
 
