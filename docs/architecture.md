@@ -42,7 +42,7 @@ Beside the source:
 
 Why: the rule lives in two runtimes (cultivate's Python and the judge runner's TypeScript), and the garden's rule is that a rule two runtimes share is written once with a test comparing their answers. The vector is that one writing. Each client and this repository pass it.
 
-Turned down: one implementation called by both through a command. It would have been the right shape, but no command existed and cultivate needed a door the same day. Now that the command exists, clients may call it instead of carrying the library; the vector stays the rule.
+Turned down: one implementation called by both through a command. It would have been the right shape, but no command existed and cultivate needed a door the same day. Now that the command exists, clients should call it instead of carrying the library, as cultivate has since 2026-11-04; the vector stays the rule.
 
 ### One command, one JSON line, the exit code as the answer
 
@@ -158,7 +158,7 @@ Turned down: a build step that compiles to JavaScript for a copied install. Clie
 
 ### TypeScript run directly by Node
 
-Why: the garden's other new tools (glean, mull) are TypeScript run by Node with no build step and tested with `node:test`. The judge runner and pollen import copies of the ledger, each pinned to the version it was taken from, which Node runs directly, so a client needs no build either.
+Why: the garden's other new tools (glean, mull) are TypeScript run by Node with no build step and tested with `node:test`. The judge runner, pollen and graft import copies of the ledger, each pinned to the version it was taken from, which Node runs directly, so a client needs no build either.
 
 Turned down: plain JavaScript, which a client on an older Node could run, at the price of an untyped core; every client on the owner's machine runs Node 24 or later.
 
