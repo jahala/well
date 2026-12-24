@@ -47,10 +47,11 @@ A second review, of the change itself, found faults in its first version: the st
 
 ## What is left
 
+The umbrella's contract change (issues 3 and 15) and the last copies of the ledger (issue 22) were left when this was written. 0.10.0 closed all three the same night: it is merged and installed, and no client carries a copy.
+
 | What | Waits on | Done when |
 |---|---|---|
 | Issue 11: trust `budgets.json` only when the owner signed it | hedge's `hedge sign`, not built yet, and the umbrella's answer/2 contract | an unsigned edit stops every spender |
-| The umbrella's contract change, built the same day as 0.10.0 in pull request 26: one lock per budget, the moment read under it, only the tool that reserved may close (issue 3), and a cost nobody can price recorded as unpriced (issue 15) | the switch of the installed command, at a moment when no `well` command runs. No client carries a copy any more (issue 22): graft, pollen and the judge skill all call the command since 2026-12-24 | 0.10.0 is merged and installed |
 | No command calls `src/conductor.ts`, and nothing reads the log `well seat note` keeps | the start gate on the map's seats page | the gate reads both, or they go |
 
 ## Refuted
