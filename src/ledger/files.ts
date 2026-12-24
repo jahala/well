@@ -1,7 +1,7 @@
 // The ledger folder on disk (default ~/.local/share/well):
 //   budgets.json                    {"judge": {"period": "month", "cap_usd": 5}}, set by the owner
 //   <budget>/<yyyy-mm>.jsonl        one event per line, append-only
-//   <budget>/<yyyy-mm>.jsonl.lock   an empty directory, held only while one writer appends
+//   <budget>/ledger.lock            an empty directory, held only while one writer decides and appends
 //   <budget>/state.json             the running totals (src/ledger/totals.ts)
 import { appendFileSync, closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import path from "node:path";
@@ -19,6 +19,12 @@ export function monthsOf(dir: string, budget: string): string[] {
     .flatMap((name) => MONTH_FILE.exec(name)?.[1] ?? [])
     .sort();
 }
+
+/** What a budget's lock stands beside: `ledger.lock` guards every month, because a decision reads them all. */
+export const guarded = (dir: string, budget: string): string => path.join(dir, budget, "ledger");
+
+/** How long each month's file is, oldest month first. */
+export const sizesOf = (dir: string, budget: string): Map<string, number> => new Map(monthsOf(dir, budget).map((period) => [period, sizeOf(monthFile(dir, budget, period))]));
 
 /** Every budget with a ledger, by name, whether or not budgets.json still sets it. */
 export function budgetsWithLedger(dir: string): string[] {

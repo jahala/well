@@ -6,7 +6,7 @@ import path from "node:path";
 import { monthFile, monthsOf } from "../../src/ledger/files.ts";
 import { appendEvent, type Appended, type AppendRequest } from "../../src/ledger/ledger.ts";
 import type { EventKind, LedgerLine, ReleaseWhy } from "../../src/ledger/lines.ts";
-import type { Judged } from "../../src/ledger/rule.ts";
+import type { Held, Judged } from "../../src/ledger/rule.ts";
 import { scratchRoot } from "./scratch.ts";
 
 /** An event as the vector writes it, before it has a folder and a budget. */
@@ -16,6 +16,7 @@ export interface VectorEvent {
   key: string;
   usd: number;
   why?: ReleaseWhy;
+  unpriced?: true;
 }
 export interface Step extends VectorEvent {
   owner_sets_cap_usd?: number;
@@ -43,6 +44,7 @@ interface Vector extends Required<Limited> {
     months: { because: string; today_cap_usd: number; lines: LedgerLine[]; expect: Judged }[];
   };
   across_months: { cases: (Case & Limited)[] };
+  unpriced: { cases: (Case & Limited)[] };
   pacing: { cases: (Case & { budget: Limited })[] };
 }
 
@@ -69,8 +71,9 @@ export function ledgerFolder(t: TestContext, budgets?: object): string {
 }
 
 /** Sends one of the vector's events through the library. A release without a reason is a person's. */
-export function send(where: { dir: string; budget?: string; at: string; lockWaitMs?: number }, { tool, event, key, usd, why = "reconciled" }: VectorEvent): Appended {
-  const request: AppendRequest = { budget: vector.budget, ...where, tool, key, ...(event === "release" ? { event, why } : { event, usd }) };
+export function send({ at, ...where }: { dir: string; budget?: string; at: string; lockWaitMs?: number }, { tool, event, key, usd, why = "reconciled", unpriced }: VectorEvent): Appended {
+  const closing = event === "release" ? { event, why } : event === "settle" ? { event, usd, unpriced } : { event, usd };
+  const request: AppendRequest = { budget: vector.budget, ...where, now: () => at, tool, key, ...closing };
   return appendEvent(request);
 }
 
@@ -97,15 +100,15 @@ export function ledgerLines(dir: string, budget = vector.budget): LedgerLine[] {
   );
 }
 
-/** Spent and held in whole millionths, and what is open, counted straight from the lines. */
-export function sums(lines: readonly LedgerLine[], period: string): { spent: number; held: number; open: [string, number][] } {
-  const open = new Map<string, number>();
+/** Spent and held in whole millionths, and what is open and whose, counted straight from the lines. */
+export function sums(lines: readonly LedgerLine[], period: string): { spent: number; held: number; open: [string, Held][] } {
+  const open = new Map<string, Held>();
   let spent = 0;
   for (const line of lines.filter((l) => l.period <= period)) {
     const usd = Math.round(line.usd * 1e6);
-    if (line.event === "reserve") open.set(line.key, usd);
+    if (line.event === "reserve") open.set(line.key, { usd, tool: line.tool, free: line.cap_usd === 0 });
     else open.delete(line.key);
     if (line.event === "settle" && line.period === period) spent += usd;
   }
-  return { spent, held: [...open.values()].reduce((n, v) => n + v, 0), open: [...open].sort() };
+  return { spent, held: [...open.values()].reduce((n, v) => n + v.usd, 0), open: [...open].sort() };
 }

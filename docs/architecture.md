@@ -52,7 +52,7 @@ Turned down: exit 1 for every failure. A broken budgets file would then read as 
 
 The error policy, which every module follows: an outcome the caller acts on is a value, a discriminated union such as `Decision` or `Stored`, and a refusal among them exits 1; a fault in the files is thrown and becomes exit 3 at the one catch in `src/cli.ts`. `status` and `breaches` wait for the lock only two seconds, since a writer holds it for milliseconds, and a read the lock keeps out exits 3, `locked`, so it is never read as a breach or a refusal. When `well run` cannot write the release for a call that never left, its report says `left_open` with the reason, so the caller knows the request stays blocked until a person reconciles it.
 
-The money commands read the clock at the call and take no `--at`. With it, a caller could reserve in an empty far-future month against a full one, or reserve a key that was still open in the real month. A test that needs history in another month writes it through the library, which takes the moment as an argument.
+The money commands take no `--at`, and read the clock once they hold the lock. With it, a caller could reserve in an empty far-future month against a full one, or reserve a key that was still open in the real month. A test that needs history in another month writes it through the library, which takes the clock as an argument.
 
 An amount given as text, by a flag or by a child's charge file, passes one check, `parseDollars()`: a plain decimal with at most six places and at most $1,000,000. Before it, a number too long to be finite was written as `null` and counted as nothing spent, and an amount under a millionth held nothing. The library refuses an amount it cannot hold the same way, so a client that calls it directly cannot write one either.
 
@@ -72,7 +72,7 @@ Why: a refused call needs no secret, so a refused reservation never reads one an
 
 ### The child reports its charge in a file
 
-Why: the child's standard output and error belong to the caller, and an exit code cannot carry dollars. A file whose path is in `WELL_CHARGE` is the simplest channel any language or shell can write that cannot mix with the child's own output. It holds dollars as a plain decimal to settle, or `not-sent` or `refused` to release. A child that writes nothing, or something else, leaves the reservation open, because the call may already have been charged; a person reconciles it.
+Why: the child's standard output and error belong to the caller, and an exit code cannot carry dollars. A file whose path is in `WELL_CHARGE` is the simplest channel any language or shell can write that cannot mix with the child's own output. It holds dollars as a plain decimal to settle, `unpriced` to settle at the estimate, or `not-sent` or `refused` to release. A child that writes nothing, or something else, leaves the reservation open, because the call may already have been charged; a person reconciles it.
 
 A free budget is the exception. When the owner set the cap to 0 and the call was estimated at 0, nothing can have been charged, so a child that writes nothing settles at 0 and the request may run again. Before this, one unanswered free search stopped its caller until a person settled it by hand. A charge that was written but cannot be read still waits for a person, on every budget.
 
@@ -114,7 +114,7 @@ Why: a monthly cap alone lets one tool's busy night take a month from every othe
 
 ### A decision folds in only what is new
 
-Why: the judge ledger reached about 180,000 lines by 2026-11-04, and every decision reread the month under the lock, so writers queued; on that day four cultivate runs waited past 10 seconds, and three charged calls went unrecorded until settled by hand. Each budget now keeps running totals in `<budget>/state.json`: for each month file the bytes it has folded, the spend per month, the open reservations and the torn lines. A decision folds in only the bytes written since, under the lock, and rewrites the state through a rename. A writer that never touches the state, such as an older copy, is still counted, because the next decision folds whatever follows the recorded position. A missing or unreadable state, a month older than the newest that grew, or a file that shrank means a rebuild from the whole ledger, which gives the same totals. A trailing partial line is not folded; it is read each time, as a full reread would read it. The state is saved before the event is written, so once an event stands nothing can fail, and a caller told of a fault knows its event was not written. A read saves nothing. On a copy of the real ledger the first decision took 135 ms to build the state and each one after it 2 to 3 ms; the test holds the totals equal to sums counted straight from the lines across random histories, and a decision's cost flat from 1,000 lines to 200,000.
+Why: the judge ledger reached about 180,000 lines by 2026-11-04, and every decision reread the month under the lock, so writers queued; on that day four cultivate runs waited past 10 seconds, and three charged calls went unrecorded until settled by hand. Each budget now keeps running totals in `<budget>/state.json`: for each month file the bytes it has folded, the spend per month and per minute, how many settles were unpriced, the open reservations with the tool and whether the cap was 0, and the torn lines. A decision folds in only the bytes written since, under the lock, and rewrites the state through a rename. A writer that never touches the state, such as an older copy, is still counted, because the next decision folds whatever follows the recorded position. A missing or unreadable state, a month older than the newest that grew, or a file that shrank means a rebuild from the whole ledger, which gives the same totals. A trailing partial line is not folded; it is read each time, as a full reread would read it. The state is saved before the event is written, so once an event stands nothing can fail, and a caller told of a fault knows its event was not written. A read saves nothing. On a copy of the real ledger the first decision took 135 ms to build the state and each one after it 2 to 3 ms; the test holds the totals equal to sums counted straight from the lines across random histories, and a decision's cost flat from 1,000 lines to 200,000.
 
 Turned down: an index of every line, which grows with the ledger; and snapshots on a timer, which would need something running.
 
@@ -146,11 +146,11 @@ Why: when `day_usd` and `week_usd` were added, every older pinned copy refused e
 
 ### One budget's spend by tool and moment, and a month's closed lines
 
-Why: tools share a budget, and a tool that reports what one job cost had to read the ledger's files itself. `well status --tool --since` answers from the lines, because the running totals do not hold tools. `well export` prints a month's settles and releases as the ledger holds them, so spending on this machine can join a total kept elsewhere; well still makes no network call. When lines were skipped, both say how many, the export on standard error. A test checks the lines against the umbrella's `test/fixtures/ledger.schema.json`, which the other side checks too.
+Why: tools share a budget, and a tool that reports what one job cost had to read the ledger's files itself. `well status --tool --since` answers from the lines, because the running totals hold a tool only for an open reservation. `well export` prints a month's settles and releases as the ledger holds them, so spending on this machine can join a total kept elsewhere; well still makes no network call. When lines were skipped, both say how many, the export on standard error. A test checks the lines against the umbrella's `test/fixtures/ledger.schema.json`, which the other side checks too.
 
 ### Readers take the writers' lock
 
-Why: `well status` and `well breaches` read a file a writer may be appending to. Holding the same directory lock means no half-written line is ever read. A read of whole months takes only each file's length under the lock and reads up to it after: a ledger is append-only, so those lines never change, and no writer waits while a large month is read. No read writes anything.
+Why: `well status` and `well breaches` read a file a writer may be appending to. Holding the same directory lock means no half-written line is ever read. A read of whole months takes only the files' lengths under the lock and reads up to them after: a ledger is append-only, so those lines never change, and no writer waits while a large month is read. No read writes anything.
 
 ### A breach is judged against the cap the month was spent under
 
@@ -170,9 +170,23 @@ Why: the garden's other new tools (glean, mull) are TypeScript run by Node with 
 
 Turned down: plain JavaScript, which a client on an older Node could run, at the price of an untyped core; every client on the owner's machine runs Node 24 or later.
 
+### One lock for a budget, and the moment read under it
+
+Why: a decision reads every month, because a reservation stays open however old. With a lock for each month's file, a writer for each side of a month's turn could decide at once, miss the other's reservation, and pass a limit together. One lock, `<budget>/ledger.lock`, guards them all. An event's moment is read once the lock is held: a writer that read it before a long wait missed, in its day and its week, what was charged meanwhile.
+
+Turned down: taking both months' locks at a month's turn, which orders two locks to avoid a deadlock for the sake of one minute a month.
+
+### Only the tool that reserved a call closes it, and a call nobody can price counts at its estimate
+
+Why: a reservation is a tool's claim that a call may be charged. If another tool could close it, the request could be sent again and paid twice. A person who checked the bill may close any, as `reconciled`; a call the bill does show is settled at that amount under the tool's own name.
+
+A provider that reports no cost left its client to write some number, and 0 was the easy one, which reads as a free call that no cap counts. Such a settle now carries `unpriced`, repeats the estimate so nobody chooses the number, and is counted beside every total. When the estimate was 0 on a budget that charges, it is refused and waits for a person. A budget needs no setting for it: a caller with no estimate cannot reserve at all.
+
+Turned down: an unknown amount as a value of its own, such as `null`. An older reader would skip the line as torn, and the call would be counted nowhere.
+
 ### A directory as the lock
 
-Why: creating a directory is atomic on every filesystem and the same call in every runtime, so a Python client and a Node client share one lock with no dependency. A lock older than a minute belongs to a writer that died. Only one waiter may remove it: it first takes a second directory, `<ledger>.lock.break`, and checks the lock's age again under it. Without that, a waiter that saw the old lock could remove the fresh one another writer had just taken, and two writers would decide at once; under contention that passed the cap in 5 of 20 trials. A lock gone when its holder releases it is a named fault. The breaker is part of the umbrella's contract, with its cases in `test/fixtures/ledger-lock.json`.
+Why: creating a directory is atomic on every filesystem and the same call in every runtime, so a Python client and a Node client share one lock with no dependency. A lock older than a minute belongs to a writer that died. Only one waiter may remove it: it first takes a second directory, `ledger.lock.break`, and checks the lock's age again under it. Without that, a waiter that saw the old lock could remove the fresh one another writer had just taken, and two writers would decide at once; under contention that passed the cap in 5 of 20 trials. A lock gone when its holder releases it is a named fault. The breaker is part of the umbrella's contract, with its cases in `test/fixtures/ledger-lock.json`.
 
 Turned down: file locks through the operating system, which differ by runtime and platform.
 
@@ -186,4 +200,4 @@ Why: law §1 invariant 2 (files are the substrate) and §6 (not a proxy). The ca
 
 ## Data and its lifetime
 
-One ledger file per budget per month, kept. One running-totals file per budget, `<budget>/state.json`, rewritten in place; it holds one number per month and one per open reservation, and can be removed at any time, because the next decision rebuilds it. One seat log per provider per day, `seats/claude/<yyyy-mm-dd>.jsonl`, kept: it gains a line only when a session's reading changes, which is a few hundred lines a day at most. Months older than a year may be compacted to one summary line per budget, kept for the books. The budgets file, `~/.local/share/well/budgets.json`, is the owner's and changes only by the owner's word. It is read strictly: each budget is exactly a `period` of `"month"`, a `cap_usd`, and optionally a `day_usd` and a `week_usd`, each a number of dollars at least 0. Any other shape, an unknown field included, is a fault that exits 3 and names it, because a mistyped limit that is silently ignored would never hold.
+One ledger file per budget per month, kept. One running-totals file per budget, `<budget>/state.json`, rewritten in place; it holds a few numbers per month, one per minute of the last eight days, and one entry per open reservation, and can be removed at any time, because the next decision rebuilds it. One seat log per provider per day, `seats/claude/<yyyy-mm-dd>.jsonl`, kept: it gains a line only when a session's reading changes, which is a few hundred lines a day at most. Months older than a year may be compacted to one summary line per budget, kept for the books. The budgets file, `~/.local/share/well/budgets.json`, is the owner's and changes only by the owner's word. It is read strictly: each budget is exactly a `period` of `"month"`, a `cap_usd`, and optionally a `day_usd` and a `week_usd`, each a number of dollars at least 0. Any other shape, an unknown field included, is a fault that exits 3 and names it, because a mistyped limit that is silently ignored would never hold.

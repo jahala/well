@@ -21,6 +21,8 @@ export interface LedgerLine {
   why?: ReleaseWhy;
   /** On a reserve: the cap the decision compared against. Lines written before reserves carried it lack it. */
   cap_usd?: number;
+  /** On a settle only: nobody could price the call, so usd repeats the reservation's estimate. */
+  unpriced?: true;
 }
 
 export const periodOf = (at: string): string => at.slice(0, 7);
@@ -39,14 +41,13 @@ export function isMoment(at: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 19) === at.slice(0, 19);
 }
 
-/** Why a line may not be written, or null when it may. */
-export function writeProblem(line: LedgerLine): string | null {
+/** Why an event may not be written, or null when it may. Its moment is checked apart, once it is known. */
+export function writeProblem(line: Pick<LedgerLine, "usd" | "key" | "budget" | "tool">): string | null {
   if (!holdable(line.usd)) return `an amount of ${line.usd} dollars cannot be held in the ledger; it must be from 0 to ${MAX_USD}`;
   if (!isKey(line.key)) return "a key must be the request's sha256 as 64 lowercase hex digits";
   for (const name of [line.budget, line.tool]) {
     if (!isName(name)) return `a budget's or a tool's name must be lowercase letters, digits and dashes, starting with a letter, not ${name}`;
   }
-  if (!isMoment(line.at)) return `an event's moment must be in UTC, such as 2026-10-27T00:00:00.000Z, not ${line.at}`;
   return null;
 }
 

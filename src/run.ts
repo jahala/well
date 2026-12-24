@@ -3,8 +3,8 @@
 // environment variable, and closes the reservation by what the child reports.
 //
 // The child reports through a file whose path is in WELL_CHARGE: dollars charged as a plain
-// decimal, such as 0.018, to settle; `not-sent` or `refused` to release. Its standard output and
-// error are the caller's, and an exit code cannot carry dollars, so a file any language or shell
+// decimal, such as 0.018, to settle; `unpriced` to settle at the estimate a call that was charged at a
+// price nobody can tell; `not-sent` or `refused` to release. Its standard output and error are the caller's, and an exit code cannot carry dollars, so a file any language or shell
 // can write is the simplest channel that cannot mix with the child's own output. A child that
 // reports nothing leaves the reservation open, because the call may already have been charged, unless
 // the budget is free: the owner set its cap to 0 and the call was estimated at 0, so nothing can have
@@ -52,21 +52,22 @@ export interface RunOutcome {
   report: Record<string, unknown>;
 }
 
-type Closing = { event: "settle"; usd: number } | { event: "release"; why: ReleaseWhy };
+type Closing = { event: "settle"; usd: number; unpriced?: true } | { event: "release"; why: ReleaseWhy };
 type Report = Closing | { reason: "unreported" | "bad-charge" };
 
-/** What the child wrote to its charge file. */
-function readReport(file: string): Report {
+/** What the child wrote to its charge file, for a call estimated at so much. */
+function readReport(file: string, estimate: number): Report {
   const text = existsSync(file) ? readFileSync(file, "utf8").trim() : "";
   if (text === "") return { reason: "unreported" };
   if (text === "not-sent" || text === "refused") return { event: "release", why: text };
+  if (text === "unpriced") return { event: "settle", usd: estimate, unpriced: true };
   const usd = parseDollars(text);
   return usd === null ? { reason: "bad-charge" } : { event: "settle", usd };
 }
 
 export function runWithSecret(request: RunRequest, deps: RunDeps): RunOutcome {
   const { dir, budget, tool, key, estimate } = request;
-  const write = (event: Closing | { event: "reserve"; usd: number }) => appendEvent({ dir, budget, tool, key, at: deps.now(), lockWaitMs: deps.lockWaitMs, ...event });
+  const write = (event: Closing | { event: "reserve"; usd: number }) => appendEvent({ dir, budget, tool, key, now: deps.now, lockWaitMs: deps.lockWaitMs, ...event });
   /**
    * Ends a call that never left the machine. A release that cannot be written leaves the reservation
    * open, and the report says so, so the caller knows the request stays blocked until a person
@@ -91,7 +92,7 @@ export function runWithSecret(request: RunRequest, deps: RunDeps): RunOutcome {
     const ran = spawnSync(request.command, [...request.args], { stdio: "inherit", env });
     if (ran.error) return notSent({ ok: false, reason: "not-started", error: ran.error.message });
     const exit = ran.status ?? 128 + (ran.signal ? constants.signals[ran.signal] : 0);
-    let report = readReport(charge);
+    let report = readReport(charge, estimate);
     if (free && "reason" in report && report.reason === "unreported") report = { event: "settle", usd: 0 };
     if ("reason" in report) return { exit, report: { ok: false, exit, reason: report.reason } };
     const closed = write(report);

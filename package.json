@@ -1,6 +1,6 @@
 {
   "name": "well",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "The one door for every call that costs money or needs a key: budgets, reservations and the record of what was charged, as files.",

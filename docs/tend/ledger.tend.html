@@ -22,6 +22,8 @@ Clients in several runtimes spend on one budget. The rule is written once, as a 
 - [x] (code) every across-months case of the vector and every lock case from the umbrella gets the outcome it names: a reservation stays open however old, and a stale lock is broken only under the breaker · test/ledger.test.ts · reads: test/fixtures/ @9a1e2b87e2767a · by cli
 - [x] (code) the running totals equal sums counted straight from the lines after every event of a random history, with writers that never touch them, torn lines, a lost state file and a line written to an older month, and a decision's cost stays flat from a thousand lines to two hundred thousand · test/totals.test.ts @213f15a8caa11d · by cli
 - [x] (code) every pacing case of the vector gets the decision it names, and a budget's own day and week limits win over those derived from its cap · test/ledger.test.ts · reads: test/fixtures/ @af7dc6e7e2767a · by cli
+- [ ] (code) every unpriced case of the vector gets the decision it names, and every total says how many of its calls nobody could price · test/ledger.test.ts · reads: test/fixtures/
+- [ ] (code) one lock guards every month, and an event's moment is read under it, so a writer that waited counts what was charged meanwhile · test/ledger.test.ts · reads: test/fixtures/
 - [x] (code) many writers meeting at a stale lock at the same instant never pass the cap, every allowed reserve is written, and none crashes after writing · test/lock.test.ts @88968de4e26b27 · by cli
 - [x] (human) cape-town decides whether a reserve line carries the cap it was decided under, as a change to the umbrella's vector, so a breach is judged against the cap in force that month (proposal in Tried, 2026-10-26) @322289b1ede316 · by human:cape-town
 - [x] (code) an allowed reserve writes the cap it was decided under, and every month of the vector's breaches is judged as the vector names, from real files · test/ledger.test.ts @09cbb445afdced · by cli
@@ -55,5 +57,6 @@ Clients in several runtimes spend on one budget. The rule is written once, as a 
 - 2026-12-24 split into modules with the sums in one place. On a copy of the real ledger 97 answers matched the old code's, old and new copies took turns on one folder without a rebuild, and breaches read it in 3.2 s instead of 5.6 s
 - 2026-12-24 open: the lock is one per month file, so at midnight on the first a writer for each month can decide at once. The lock's name is the umbrella's contract, so the change starts there
 - 2026-12-24 every page that told clients to copy src/ledger/ now says to call the command: all three copies found had fallen behind, and one step through the command costs less processor time (150 ms) than the judge runner's copy (199 ms)
+- 2026-12-24 the umbrella's contract (jahala/plotplot PRs 312 and 313) taken whole: one lock per budget, the moment read under it, only the reserving tool closes, and a call nobody can price settles at its estimate. The state file is version 4, so it goes live only once no client carries a copy
 </script>
 <script src="loop.js"></script>

@@ -71,14 +71,14 @@ A budget with `cap_usd` 0 is for calls that cost nothing but still go through on
 | Command | What it does |
 |---|---|
 | `well reserve --budget B --tool T --key K --usd N` | holds an estimate before a call |
-| `well settle --budget B --tool T --key K --usd N` | records what the call was charged |
+| `well settle --budget B --tool T --key K --usd N` | records what the call was charged; with `--unpriced`, that nobody can tell the price, and `N` repeats the estimate |
 | `well release --budget B --tool T --key K --why W` | frees a reservation: `not-sent`, `refused` by the provider without charge, or `reconciled` by a person who checked the bill |
 | `well status --budget B [--period 2026-10]` | shows a month's spent, held and cap, and the day's and week's spent and limit |
 | `well status --budget B --tool T --since M` | shows what one tool settled and still holds since a moment, and how many calls settled; either flag may be left out |
 | `well export [--budget B] [--period 2026-10]` | prints every settle and release of a month as the ledger holds it, one JSON line each, for a total kept elsewhere. Lines it had to skip are counted on standard error |
 | `well breaches` | lists every month whose settled spend passed its cap; it must stay empty |
 
-`--key` is the sha256 of the request's canonical form, which the client computes. An amount is a plain decimal with at most six places, from 0 to 1,000,000. A reserve refused names the limit it missed: `cap`, `cap-week`, `cap-day`, or `unsettled` for a request still open. Exit codes are 0 allowed, 1 refused, 2 a usage error and 3 a fault, such as a ledger folder that cannot be read. `--dir` names another ledger folder.
+`--key` is the sha256 of the request's canonical form, which the client computes. An amount is a plain decimal with at most six places, from 0 to 1,000,000. A reserve refused names the limit it missed: `cap`, `cap-week`, `cap-day`, or `unsettled` for a request still open. Only the tool that reserved a call may settle or release it; another is refused with `not-yours`, except a person's `reconciled`. When the bill shows that a call left open was charged, settle it at that amount under the name of the tool that reserved it. Exit codes are 0 allowed, 1 refused, 2 a usage error and 3 a fault, such as a ledger folder that cannot be read. `--dir` names another ledger folder.
 
 ## Secrets
 
@@ -89,7 +89,7 @@ well run --budget judge --tool my-tool --key "$key" --estimate 0.02 \
   --secret api.example.com/judge --env EXAMPLE_API_KEY -- my-tool call
 ```
 
-The command writes what it was charged, such as `0.018`, to the file named in `WELL_CHARGE`, or `not-sent` or `refused`, and well settles or releases. A command that writes nothing leaves the reservation open, because the call may have been charged. On a budget with a cap of 0, a call estimated at 0 settles at 0 instead.
+The command writes what it was charged, such as `0.018`, to the file named in `WELL_CHARGE`, and well settles. It writes `unpriced` when the call was charged and nobody can tell how much, and well settles it at the estimate and counts it apart. It writes `not-sent` or `refused` when nothing was charged, and well releases. A command that writes nothing leaves the reservation open, because the call may have been charged. On a budget with a cap of 0, a call estimated at 0 settles at 0 instead.
 
 `well key set <service/account>` stores a generated secret, and `well key put <service/account>` stores one a provider issued, read from standard input with echo off. Neither ever takes a secret as an argument, prints one, or replaces one that exists. `--keychain` names another keychain file, for these and for `well run`.
 
