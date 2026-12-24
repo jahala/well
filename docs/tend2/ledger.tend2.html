@@ -17,7 +17,7 @@
 - [x] (code) a stale lock is removed, and a live one makes the writer wait and then give up without taking it · test/ledger.test.ts @3a43023cbbfcc0 · by cli
 
 - [x] (code) every across-months case of the vector and every lock case from the umbrella gets the outcome it names: a reservation stays open however old, and a stale lock is broken only under the breaker · test/ledger.test.ts · reads: test/fixtures/ @9a1e2b8b8629a6 · by cli
-- [x] (code) the running totals equal a full reread after every event of a random history, with writers that never touch them, torn lines, a lost state file and a line written to an older month, and a decision's cost stays flat from a thousand lines to two hundred thousand · test/totals.test.ts @eaf8142b10f279 · by cli
+- [x] (code) the running totals equal a full reread after every event of a random history, with writers that never touch them, torn lines, a lost state file and a line written to an older month, and a decision's cost stays flat from a thousand lines to two hundred thousand · test/totals.test.ts @eaf81423155495 · by cli
 - [x] (code) every pacing case of the vector gets the decision it names, and a budget's own day and week limits win over those derived from its cap · test/ledger.test.ts · reads: test/fixtures/ @af7dc6eb8629a6 · by cli
 - [x] (code) many writers meeting at a stale lock at the same instant never pass the cap, every allowed reserve is written, and none crashes after writing · test/lock.test.ts @88968de9608e8d · by cli
 - [x] (human) cape-town decides whether a reserve line carries the cap it was decided under, as a change to the umbrella's vector, so a breach is judged against the cap in force that month (proposal in Tried, 2026-10-26) @322289b1ede316 · by human:cape-town
